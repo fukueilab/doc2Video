@@ -1,0 +1,656 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>doc2Video セットアップ</title>
+<style>
+  :root {
+    --bg: #f5f7fb; --panel: #fff; --text: #111827; --muted: #6b7280; --line: #e5e7eb;
+    --accent: #2563eb; --accent-weak: #dbeafe; --danger: #b91c1c; --warn: #92400e; --warn-bg: #fef3c7;
+    --ok: #166534; --ok-bg: #dcfce7;
+    --field: #fff; --field-line: #cbd5e1; --soft: #eef2f7; --soft2: #e5e7eb; --error-bg: #fee2e2; --info: #1e40af;
+    --violet: #6d28d9; --violet-bg: #ede9fe; --selected: #fef2f2; --panel-alt: #f8fafc; --on-accent: #fff;
+    --dash-line: #94a3b8; --row-hover: #eff6ff; --row-hover-line: #93c5fd; --text-sub: #4b5563;
+  }
+  :root { color-scheme: light dark; }
+  /* ダークモード。OS の設定に合わせる */
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f172a; --panel: #1e293b; --text: #e5e7eb; --muted: #94a3b8; --line: #334155;
+      --accent: #60a5fa; --accent-weak: #172554; --danger: #fca5a5; --warn: #fcd34d; --warn-bg: #422006;
+      --ok: #86efac; --ok-bg: #14532d;
+      --field: #0f172a; --field-line: #475569; --soft: #273449; --soft2: #334155; --error-bg: #450a0a; --info: #bfdbfe;
+      --violet: #c4b5fd; --violet-bg: #3b0764; --selected: #3f1d1d; --panel-alt: #172033; --on-accent: #0b1220;
+      --dash-line: #64748b; --row-hover: #172554; --row-hover-line: #3b82f6; --text-sub: #cbd5e1;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Yu Gothic UI", "Meiryo", system-ui, sans-serif; background: var(--bg); color: var(--text); }
+  header { background: var(--panel); border-bottom: 1px solid var(--line); padding: 12px 24px; display: flex; gap: 16px; align-items: center; }
+  header h1 { font-size: 18px; margin: 0; white-space: nowrap; }
+  header a { white-space: nowrap; }
+  header .meta { font-size: 12px; color: var(--muted); margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  main { max-width: 900px; margin: 0 auto; padding: 24px 16px 64px; }
+  section.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 20px 24px; margin-bottom: 20px; }
+  h2 { font-size: 17px; margin: 0 0 10px; }
+  h3 { font-size: 15px; margin: 20px 0 8px; }
+  label { font-weight: 600; font-size: 14px; display: block; margin: 12px 0 6px; }
+  input[type=text], input[type=password] { width: 100%; font: inherit; padding: 8px 10px; border: 1px solid var(--field-line); border-radius: 6px; background: var(--field); }
+  button { font: inherit; padding: 8px 16px; border-radius: 6px; border: 1px solid var(--accent); background: var(--accent); color: var(--on-accent); cursor: pointer; }
+  button.secondary { background: var(--field); color: var(--accent); }
+  button.small { font-size: 12px; padding: 3px 10px; }
+  button:disabled { opacity: .5; cursor: default; }
+  a { color: var(--accent); }
+  .hint { font-size: 13px; color: var(--muted); margin: 4px 0; }
+  .hidden { display: none !important; }
+  .error { color: var(--danger); background: var(--error-bg); border-radius: 6px; padding: 10px 12px; white-space: pre-wrap; margin-top: 8px; }
+  .warning { color: var(--warn); background: var(--warn-bg); border-radius: 6px; padding: 10px 12px; margin-top: 8px; }
+  .steps { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 18px; padding: 0; list-style: none; }
+  .steps li { font-size: 13px; padding: 6px 12px; border-radius: 16px; background: var(--soft); color: var(--muted); border: 1px solid var(--line); }
+  .steps li.active { background: var(--accent-weak); color: var(--accent); border-color: var(--accent); font-weight: 700; }
+  .steps li.done { color: var(--ok); }
+  .steps li.off { opacity: .45; text-decoration: line-through; }
+  .choice { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .choice fieldset { border: 1px solid var(--line); border-radius: 8px; padding: 10px 16px 14px; }
+  .choice legend { font-weight: 700; padding: 0 6px; }
+  .choice label { font-weight: 400; display: flex; gap: 8px; align-items: flex-start; margin: 8px 0; }
+  .choice label small { display: block; color: var(--muted); }
+  .check { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; margin: 10px 0; }
+  .check .head { display: flex; gap: 10px; align-items: center; }
+  .check .title { font-weight: 700; }
+  .check .msg { margin: 6px 0 0; }
+  .check pre { white-space: pre-wrap; font-size: 12px; color: var(--muted); margin: 6px 0 0; font-family: inherit; }
+  .check .fix { margin: 8px 0 0; font-size: 14px; }
+  .check ul { margin: 6px 0 0; padding-left: 20px; font-size: 14px; }
+  .cmd { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
+  .cmd code { background: #0f172a; color: #e2e8f0; padding: 6px 10px; border-radius: 6px; font-size: 13px; }
+  .badge { font-size: 12px; font-weight: 700; padding: 2px 10px; border-radius: 10px; white-space: nowrap; }
+  .badge.ok { background: var(--ok-bg); color: var(--ok); }
+  /* モデル一覧: 名前・容量の塊は途中で改行しない。バッジと状態は2行目、ボタンは右端 */
+  .model-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; row-gap: 0; align-items: center; margin-top: 8px; }
+  .model-row .model-title { grid-column: 1; display: flex; flex-wrap: wrap; column-gap: 4px; }
+  .model-row .model-title > span { white-space: nowrap; }
+  .model-row .model-tags { grid-column: 1; grid-row: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 4px; }
+  .model-row .model-tags > * { white-space: nowrap; margin: 0; }
+  .model-row button { grid-column: 2; grid-row: 1 / span 2; white-space: nowrap; }
+  .model-row .model-tags:empty { display: none; }
+  .badge.warn { background: var(--warn-bg); color: var(--warn); }
+  .badge.ng { background: var(--error-bg); color: var(--danger); }
+  .badge.skip, .badge.wait { background: var(--soft); color: var(--muted); }
+  .req { font-size: 11px; color: var(--muted); }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+  .row input { flex: 1; min-width: 240px; }
+  .nav { display: flex; gap: 10px; justify-content: space-between; margin-top: 20px; }
+  .busy { font-size: 13px; color: var(--muted); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  td, th { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  @media (max-width: 700px) { .choice { grid-template-columns: 1fr; } }
+  /* 画面左下の固定の帯: 版と福栄ラボ(Fukuei Lab)。ロゴは角丸・余白付きで、明暗どちらの背景でも四角く見えない */
+  body { padding-bottom: 44px; }
+  .brandbar { position: fixed; left: 0; bottom: 0; z-index: 20; display: flex; align-items: center; gap: 10px;
+    padding: 5px 14px 5px 10px; background: var(--panel); color: var(--muted); font-size: 12px;
+    border: 1px solid var(--line); border-left: 0; border-bottom: 0; border-radius: 0 10px 0 0; }
+  .brandbar .sep { color: var(--line); }
+  .brand-link { display: inline-flex; align-items: center; gap: 6px; color: var(--text-sub); text-decoration: none; }
+  .brand-link:hover { color: var(--accent); text-decoration: underline; }
+  .brand-link img { width: 26px; height: 26px; display: block; }
+</style>
+</head>
+<body>
+<header>
+  <h1>doc2Video セットアップ</h1>
+  <a href="/">トップへ</a>
+  <span class="meta" id="meta"></span>
+</header>
+<main>
+  <ol class="steps" id="steps"></ol>
+
+  <!-- 1. 使い方 -->
+  <section class="panel step" data-step="usage">
+    <h2>使い方を選ぶ</h2>
+    <p class="hint">台本（ナレーション原稿）の作成と、音声合成の接続先をそれぞれ選びます。あとから設定画面の「AI 設定」でも変えられます。</p>
+    <div class="choice">
+      <fieldset id="script-choice">
+        <legend>台本作成</legend>
+        <label><input type="radio" name="script_backend" value="vertex"><span>Google Cloud（Vertex AI）<small>会社の Google Cloud を使う。資料は学習に使われません。</small></span></label>
+        <label><input type="radio" name="script_backend" value="aistudio"><span>Google AI Studio<small>API キーだけで手軽に使えます。</small></span></label>
+        <label><input type="radio" name="script_backend" value="local"><span>この PC の中（GGUF 形式 AI モデル）<small>資料を外に送りません。モデルのダウンロードが必要で、時間がかかります。</small></span></label>
+      </fieldset>
+      <fieldset id="tts-choice">
+        <legend>音声合成</legend>
+        <label><input type="radio" name="tts_backend" value="vertex"><span>Google Cloud（Vertex AI）<small>Gemini の音声合成。</small></span></label>
+        <label><input type="radio" name="tts_backend" value="aistudio"><span>Google AI Studio<small>Gemini の音声合成（API キー）。</small></span></label>
+        <label><input type="radio" name="tts_backend" value="local"><span>この PC の中（VOICEVOX Nemo）<small>VOICEVOX Nemo Engine の展開が必要です。</small></span></label>
+      </fieldset>
+    </div>
+    <div class="error hidden" id="usage-error"></div>
+  </section>
+
+  <!-- 2. 必須 -->
+  <section class="panel step" data-step="required">
+    <h2>必須のチェック</h2>
+    <p class="hint">動画の合成に使う ffmpeg、日本語フォント、データフォルダーを確かめます。</p>
+    <div id="checks-required"></div>
+    <h3>ffmpeg の bin フォルダー</h3>
+    <p class="hint">ffmpeg.exe と ffprobe.exe が入っているフォルダー（例: C:\ffmpeg\bin）。空欄なら PATH とよくある場所から探します。</p>
+    <div class="row">
+      <input type="text" id="ffmpeg-dir" placeholder="例: C:\ffmpeg\bin">
+      <button type="button" class="secondary" id="ffmpeg-open" title="ffmpeg.exe を選ぶと、そのフォルダーが入ります">開く…</button>
+      <button type="button" class="secondary" id="ffmpeg-detect">自動検出</button>
+      <button type="button" id="ffmpeg-save">保存して再チェック</button>
+    </div>
+    <div class="error hidden" id="ffmpeg-error"></div>
+  </section>
+
+  <!-- 3. Vertex AI -->
+  <section class="panel step" data-step="vertex">
+    <h2>Google Cloud（Vertex AI）</h2>
+    <div id="checks-vertex-pre"></div>
+    <label for="gcp-project">プロジェクト ID</label>
+    <input type="text" id="gcp-project" placeholder="例: my-company-project">
+    <label for="gcp-location">リージョン</label>
+    <input type="text" id="gcp-location" value="global">
+    <div class="row">
+      <button type="button" id="vertex-test">保存して接続テスト</button>
+      <span class="busy" id="vertex-busy"></span>
+    </div>
+    <div class="error hidden" id="vertex-error"></div>
+    <div id="checks-vertex-test"></div>
+  </section>
+
+  <!-- 4. AI Studio -->
+  <section class="panel step" data-step="aistudio">
+    <h2>Google AI Studio</h2>
+    <p class="hint">API キーは <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> で作れます。入力したキーはこの PC の設定ファイルにだけ保存し、画面には表示しません。</p>
+    <div class="warning">無料枠では、入力した内容が Google のサービス改善（学習）に使われることがあります。社外秘の資料には注意してください。</div>
+    <label for="aistudio-key">API キー <span class="hint" id="aistudio-key-state"></span></label>
+    <input type="password" id="aistudio-key" autocomplete="off" placeholder="入力済みのキーを使う場合は空欄のまま">
+    <div class="row">
+      <button type="button" id="aistudio-test">保存して接続テスト</button>
+      <span class="busy" id="aistudio-busy"></span>
+    </div>
+    <div class="error hidden" id="aistudio-error"></div>
+    <div id="checks-aistudio"></div>
+  </section>
+
+  <!-- 5. この PC の中 -->
+  <section class="panel step" data-step="local">
+    <h2>この PC の中</h2>
+    <div id="local-script">
+      <h3>台本作成（GGUF 形式 AI モデル）</h3>
+      <p class="hint">標準のモデルは <b>gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf</b>（約 4.2 GB）です。PC のメモリが少ないときは、軽い <b>gemma-4-E2B-it-qat-UD-Q4_K_XL.gguf</b>（約 2.6 GB）を選んでください。下の「ダウンロード」で <a href="https://huggingface.co/unsloth" target="_blank" rel="noopener">Hugging Face（unsloth）</a> から取得できます。手元にあるファイルを使うときは、下のモデルで指定してください。</p>
+      <div id="model-dl"></div>
+      <label for="model-file">モデル</label>
+      <div class="row">
+        <input type="text" id="model-file" placeholder="GGUF 形式 AI モデルのファイル（.gguf）のパス">
+        <button type="button" class="secondary" id="model-open">開く…</button>
+        <button type="button" id="model-save">保存して再チェック</button>
+      </div>
+      <p class="hint">「開く…」で .gguf のファイルを選ぶか、パスを入力してください。</p>
+      <div class="error hidden" id="model-error"></div>
+      <div id="checks-local-model"></div>
+      <div class="row">
+        <button type="button" class="secondary" id="model-load">読み込みテスト（任意）</button>
+        <span class="busy" id="model-busy">読み込みには数十秒〜数分かかることがあります。</span>
+      </div>
+      <div id="checks-local-load"></div>
+    </div>
+    <div id="local-tts">
+      <h3>音声合成（VOICEVOX Nemo Engine）</h3>
+      <p class="hint"><a href="https://github.com/VOICEVOX/voicevox_nemo_engine/releases" target="_blank" rel="noopener">GitHub Releases</a> から
+        Windows 版のエンジン（通常は <code>voicevox_engine-windows-cpu-&lt;版&gt;.7z.001</code>）を入手し、7-Zip などで展開してください
+        （<a href="https://voicevox.hiroshiba.jp/nemo/" target="_blank" rel="noopener">VOICEVOX Nemo 公式サイト</a>・
+        <a href="https://voicevox.hiroshiba.jp/term/" target="_blank" rel="noopener">利用規約</a>）。
+        エンジンを起動しておけば、そのエンジンを使います。動画を公開するときは「VOICEVOX」のクレジット表記が必要です。</p>
+      <label for="voicevox-exe">run.exe の場所</label>
+      <div class="row">
+        <input type="text" id="voicevox-exe" placeholder="例: C:\Users\…\AppData\Local\doc2Video\voicevox_nemo_engine\windows-cpu\run.exe">
+        <button type="button" class="secondary" id="voicevox-open">開く…</button>
+        <button type="button" class="secondary" id="voicevox-detect">自動検出</button>
+        <button type="button" id="voicevox-save">保存して起動テスト</button>
+      </div>
+      <span class="busy" id="voicevox-busy"></span>
+      <div class="error hidden" id="voicevox-error"></div>
+      <div id="checks-voicevox"></div>
+    </div>
+  </section>
+
+  <!-- 6. まとめ -->
+  <section class="panel step" data-step="summary">
+    <h2>まとめ</h2>
+    <p class="busy" id="summary-busy"></p>
+    <table>
+      <thead><tr><th>項目</th><th>結果</th><th>内容</th></tr></thead>
+      <tbody id="summary-body"></tbody>
+    </table>
+    <div class="warning hidden" id="summary-ng">必須の項目に NG が残っています。前の手順に戻って直すか、「あとで設定する」でトップへ進めます（その場合、次回もセットアップの案内が出ます）。</div>
+    <div class="row" style="margin-top:16px">
+      <button type="button" id="finish" disabled>doc2Video を始める</button>
+      <button type="button" class="secondary" id="later">あとで設定する</button>
+      <button type="button" class="secondary" id="summary-recheck">再チェック</button>
+    </div>
+    <div class="error hidden" id="summary-error"></div>
+  </section>
+
+  <div class="nav">
+    <button type="button" class="secondary" id="prev">戻る</button>
+    <button type="button" id="next">次へ</button>
+  </div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const STEPS = [
+  { id: "usage", label: "使い方" },
+  { id: "required", label: "必須" },
+  { id: "vertex", label: "Vertex AI" },
+  { id: "aistudio", label: "AI Studio" },
+  { id: "local", label: "この PC の中" },
+  { id: "summary", label: "まとめ" },
+];
+const STATUS_LABEL = { ok: "OK", warn: "注意", ng: "NG", skip: "対象外", wait: "確認中" };
+let settings = {};
+let stepIndex = 0;
+
+async function api(path, options = {}) {
+  const res = await fetch(path, options);
+  if (!res.ok) {
+    let detail = res.statusText;
+    try { const body = await res.json(); detail = typeof body.detail === "string" ? body.detail : JSON.stringify(body.detail); } catch (_) {}
+    throw new Error(detail);
+  }
+  return res.json();
+}
+const putJson = (path, body) => api(path, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+function setError(id, message) { const el = $(id); el.textContent = message || ""; el.classList.toggle("hidden", !message); }
+function el(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) { if (k === "class") node.className = v; else node.setAttribute(k, v); }
+  for (const c of children) if (c !== null && c !== undefined) node.append(c);
+  return node;
+}
+
+function selected() {
+  return new Set([settings.script_backend, settings.tts_backend]);
+}
+function stepEnabled(id) {
+  const sel = selected();
+  if (id === "vertex") return sel.has("vertex");
+  if (id === "aistudio") return sel.has("aistudio");
+  if (id === "local") return sel.has("local");
+  return true;
+}
+
+function renderSteps() {
+  const ol = $("steps");
+  ol.textContent = "";
+  let n = 0;
+  STEPS.forEach((s, i) => {
+    const on = stepEnabled(s.id);
+    if (on) n += 1;
+    const li = el("li", {}, `${on ? n + ". " : ""}${s.label}`);
+    if (i === stepIndex) li.classList.add("active");
+    else if (i < stepIndex && on) li.classList.add("done");
+    if (!on) li.classList.add("off");
+    ol.append(li);
+  });
+  document.querySelectorAll("section.step").forEach((sec) => sec.classList.toggle("hidden", sec.dataset.step !== STEPS[stepIndex].id));
+  $("prev").disabled = stepIndex === 0;
+  $("next").classList.toggle("hidden", STEPS[stepIndex].id === "summary");
+}
+
+function renderCheck(r) {
+  const head = el("div", { class: "head" },
+    el("span", { class: `badge ${r.status}` }, STATUS_LABEL[r.status] || r.status),
+    el("span", { class: "title" }, r.label),
+    r.required ? el("span", { class: "req" }, "（必須）") : el("span", { class: "req" }, "（任意）"));
+  const box = el("div", { class: "check", "data-id": r.id }, head, el("p", { class: "msg" }, r.message));
+  if (r.detail) box.append(el("pre", {}, r.detail));
+  if (r.status !== "ok" && r.status !== "skip") {
+    if (r.fix) box.append(el("p", { class: "fix" }, "次にすること: " + r.fix));
+    if (r.links.length) {
+      const ul = el("ul");
+      for (const l of r.links) ul.append(el("li", {}, el("a", { href: l.url, target: "_blank", rel: "noopener" }, l.label)));
+      box.append(ul);
+    }
+    for (const c of r.commands) {
+      const btn = el("button", { type: "button", class: "secondary small" }, "コピー");
+      btn.addEventListener("click", async () => {
+        try { await navigator.clipboard.writeText(c); btn.textContent = "コピーしました"; }
+        catch (_) { btn.textContent = "コピーできません（選択してコピーしてください）"; }
+        setTimeout(() => (btn.textContent = "コピー"), 2000);
+      });
+      box.append(el("div", { class: "cmd" }, el("code", {}, c), btn));
+    }
+  }
+  return box;
+}
+
+async function runChecks(ids, target, busyId, busyText) {
+  const box = $(target);
+  let timer = null;
+  if (busyId) {
+    const start = Date.now();
+    const tick = () => ($(busyId).textContent = `${busyText}（${Math.round((Date.now() - start) / 1000)} 秒）`);
+    tick();
+    timer = setInterval(tick, 1000);
+  }
+  box.textContent = "";
+  for (const id of ids) box.append(renderCheck({ id, label: "", status: "wait", message: "確認しています…", detail: "", links: [], commands: [], required: false, fix: "" }));
+  try {
+    const results = [];
+    for (const id of ids) {
+      const body = await api(`/api/setup/checks?only=${encodeURIComponent(id)}`);
+      results.push(...body.checks);
+      box.querySelector(`[data-id="${id}"]`).replaceWith(renderCheck(body.checks[0]));
+    }
+    return results;
+  } catch (e) {
+    box.textContent = "";
+    box.append(el("div", { class: "error" }, "チェックできませんでした: " + e.message));
+    return [];
+  } finally {
+    if (timer) { clearInterval(timer); $(busyId).textContent = ""; }
+  }
+}
+
+async function loadSettings() {
+  settings = await api("/api/settings");
+  document.querySelectorAll('input[name="script_backend"]').forEach((r) => (r.checked = r.value === settings.script_backend));
+  document.querySelectorAll('input[name="tts_backend"]').forEach((r) => (r.checked = r.value === settings.tts_backend));
+  $("ffmpeg-dir").value = settings.ffmpeg_dir || "";
+  $("gcp-project").value = settings.gcp_project || "";
+  $("gcp-location").value = settings.gcp_location || "global";
+  $("aistudio-key-state").textContent = settings.aistudio_api_key_set ? "（入力済み）" : "（未入力）";
+  $("model-file").value = settings.local_model_file || "";
+  if (!$("model-file").value) {
+    // 保存したモデルが無ければ、フォルダーの中から自動で選ばれるモデルを出す
+    try { const r = await api("/api/ai/local-models"); if (r.selected) $("model-file").value = r.selected; } catch (_) {}
+  }
+  $("voicevox-exe").value = settings.voicevox_exe || "";
+}
+
+async function saveUsage() {
+  const script = document.querySelector('input[name="script_backend"]:checked');
+  const tts = document.querySelector('input[name="tts_backend"]:checked');
+  setError("usage-error", "");
+  try {
+    settings = await putJson("/api/setup/settings", { script_backend: script.value, tts_backend: tts.value });
+    renderSteps();
+  } catch (e) { setError("usage-error", e.message); }
+}
+
+function enterStep() {
+  const id = STEPS[stepIndex].id;
+  if (id === "required") runChecks(["ffmpeg", "font", "data_dir", "disk"], "checks-required");
+  if (id === "vertex") { runChecks(["gcloud", "adc"], "checks-vertex-pre"); $("checks-vertex-test").textContent = ""; }
+  if (id === "aistudio") $("checks-aistudio").textContent = "";
+  if (id === "local") {
+    $("local-script").classList.toggle("hidden", settings.script_backend !== "local");
+    $("local-tts").classList.toggle("hidden", settings.tts_backend !== "local");
+    if (settings.script_backend === "local") { runChecks(["llama_cpp", "local_model", "memory"], "checks-local-model"); startModelDownload(); }
+    $("checks-local-load").textContent = "";
+    $("checks-voicevox").textContent = "";
+  }
+  if (id === "summary") runSummary();
+}
+
+function go(delta) {
+  let i = stepIndex + delta;
+  while (i > 0 && i < STEPS.length - 1 && !stepEnabled(STEPS[i].id)) i += delta;
+  stepIndex = Math.max(0, Math.min(STEPS.length - 1, i));
+  renderSteps();
+  enterStep();
+  window.scrollTo(0, 0);
+}
+
+async function runSummary() {
+  const tbody = $("summary-body");
+  tbody.textContent = "";
+  $("finish").disabled = true;
+  $("summary-ng").classList.add("hidden");
+  setError("summary-error", "");
+  $("summary-busy").textContent = "すべての項目をチェックしています（接続テストや VOICEVOX Nemo の起動に時間がかかることがあります）…";
+  try {
+    const body = await api("/api/setup/checks");
+    for (const r of body.checks) {
+      tbody.append(el("tr", {},
+        el("td", {}, r.label, r.required ? el("span", { class: "req" }, "（必須）") : null),
+        el("td", {}, el("span", { class: `badge ${r.status}` }, STATUS_LABEL[r.status] || r.status)),
+        el("td", {}, r.message)));
+    }
+    $("finish").disabled = !body.can_complete;
+    $("summary-ng").classList.toggle("hidden", body.can_complete);
+  } catch (e) {
+    setError("summary-error", "チェックできませんでした: " + e.message);
+  } finally {
+    $("summary-busy").textContent = "";
+  }
+}
+
+// ---- イベント ----
+document.querySelectorAll('input[name="script_backend"], input[name="tts_backend"]').forEach((r) => r.addEventListener("change", saveUsage));
+$("prev").addEventListener("click", () => go(-1));
+$("next").addEventListener("click", () => go(1));
+
+// 「開く…」: Windows のファイル選択ダイアログで選ぶ（入力欄に入れるだけ。保存は「保存して…」のボタン）
+async function pickFile(dialogKind, button, errorId) {
+  setError(errorId, "");
+  button.disabled = true;
+  try {
+    const r = await api("/api/dialog/open-file", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: dialogKind }) });
+    return r.path;
+  } catch (e) { setError(errorId, e.message); return null; }
+  finally { button.disabled = false; }
+}
+$("ffmpeg-open").addEventListener("click", async () => {
+  const path = await pickFile("ffmpeg", $("ffmpeg-open"), "ffmpeg-error");
+  // ffmpeg.exe を選んでもらい、そのフォルダー（bin）を入れる
+  if (!path) return;
+  let dir = path.replace(/[\\/][^\\/]*$/, "");
+  if (/^[A-Za-z]:$/.test(dir)) dir += "\\";  // ドライブの直下（C:\ffmpeg.exe）は「C:\」にする
+  $("ffmpeg-dir").value = dir;
+});
+$("voicevox-open").addEventListener("click", async () => {
+  const path = await pickFile("voicevox_exe", $("voicevox-open"), "voicevox-error");
+  if (path) $("voicevox-exe").value = path;
+});
+$("ffmpeg-detect").addEventListener("click", async () => {
+  setError("ffmpeg-error", "");
+  try {
+    const d = await api("/api/setup/detect");
+    if (d.ffmpeg_dir) $("ffmpeg-dir").value = d.ffmpeg_dir;
+    else setError("ffmpeg-error", "ffmpeg.exe と ffprobe.exe の両方があるフォルダーが見つかりませんでした。bin フォルダーの場所を入れてください。\n" + (d.ffmpeg_detail || ""));
+  } catch (e) { setError("ffmpeg-error", e.message); }
+});
+$("ffmpeg-save").addEventListener("click", async () => {
+  setError("ffmpeg-error", "");
+  try {
+    settings = await putJson("/api/setup/paths", { ffmpeg_dir: $("ffmpeg-dir").value });
+    $("ffmpeg-dir").value = settings.ffmpeg_dir || "";
+    runChecks(["ffmpeg", "font", "data_dir", "disk"], "checks-required");
+  } catch (e) { setError("ffmpeg-error", e.message); }
+});
+
+$("vertex-test").addEventListener("click", async () => {
+  setError("vertex-error", "");
+  try {
+    settings = await putJson("/api/setup/settings", { gcp_project: $("gcp-project").value, gcp_location: $("gcp-location").value || "global" });
+    await runChecks(["gcloud", "adc"], "checks-vertex-pre");
+    await runChecks(["vertex"], "checks-vertex-test", "vertex-busy", "接続しています");
+  } catch (e) { setError("vertex-error", e.message); }
+});
+
+$("aistudio-test").addEventListener("click", async () => {
+  setError("aistudio-error", "");
+  try {
+    const key = $("aistudio-key").value.trim();
+    if (key) settings = await putJson("/api/setup/settings", { aistudio_api_key: key });
+    $("aistudio-key").value = "";
+    $("aistudio-key-state").textContent = settings.aistudio_api_key_set ? "（入力済み）" : "（未入力）";
+    await runChecks(["aistudio"], "checks-aistudio", "aistudio-busy", "接続しています");
+  } catch (e) { setError("aistudio-error", e.message); }
+});
+
+async function saveModelFile() {
+  setError("model-error", "");
+  try {
+    const file = $("model-file").value.trim().replace(/^"|"$/g, "");
+    if (!file) { setError("model-error", "モデル（.gguf のファイル）を選ぶか、パスを入力してください。"); return; }
+    settings = await putJson("/api/setup/paths", { local_model_file: file });
+    $("model-file").value = settings.local_model_file || file;
+    runChecks(["llama_cpp", "local_model", "memory"], "checks-local-model");
+  } catch (e) { setError("model-error", e.message); }
+}
+// ---- GGUF 形式 AI モデルのダウンロード支援（設定の AI 設定とセットアップウィザードで同じ内容）----
+// 容量を示して確認 → 進み具合 → SHA-256 の照合（サーバー側）→ モデルのフォルダーに保存。中止できる。
+function initModelDownload(root, onDone) {
+  const post = (path) => api(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+  const gb = (n) => (n >= 1e9 ? (n / 1e9).toFixed(1) + " GB" : Math.round(n / 1e6) + " MB");
+  const make = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
+  const RUNNING = ["preparing", "downloading", "verifying"];
+  let info = null, timer = null, localMsg = "", lastState = "idle";
+
+  function render() {
+    const st = info.status, running = RUNNING.includes(st.state);
+    root.replaceChildren();
+    root.append(make("div", `保存先: ${info.dest_dir}（空き ${info.free_bytes == null ? "不明" : gb(info.free_bytes)}）`, "hint"));
+    if (info.memory_note) root.append(make("div", `⚠ ${info.memory_note}。軽量の E2B をおすすめします。`, "warning"));
+    for (const m of info.models) {
+      const row = make("div", "", "model-row");
+      // 名前と容量は別の塊にして、括弧の途中で改行しない
+      const title = make("div", "", "model-title");
+      title.append(make("span", m.label), make("span", `（約 ${gb(m.approx_bytes)}）`));
+      const tags = make("div", "", "model-tags");
+      if (m.recommended) tags.append(make("span", "この PC におすすめ", "badge ok"));
+      if (m.present) tags.append(make("span", "保存済み", "hint"));
+      row.append(title, tags);
+      const btn = make("button", "ダウンロード", "secondary");
+      btn.type = "button";
+      btn.disabled = running;
+      btn.addEventListener("click", () => start(m));
+      row.append(btn);
+      root.append(row);
+    }
+    if (running) {
+      const bar = make("progress");
+      bar.max = Math.max(1, st.total_bytes || 1);
+      bar.value = st.done_bytes || 0;
+      bar.style.width = "100%";
+      const pct = st.total_bytes ? Math.floor((st.done_bytes / st.total_bytes) * 100) : 0;
+      root.append(bar);
+      const line = make("div", `${st.message}（${gb(st.done_bytes || 0)} / ${gb(st.total_bytes || 0)}・${pct}%）`, "hint");
+      const cancel = make("button", "中止", "secondary");
+      cancel.type = "button";
+      cancel.addEventListener("click", async () => { cancel.disabled = true; try { await post("/api/ai/model-downloads/cancel"); } catch (e) { localMsg = e.message; } });
+      line.append(" ", cancel);
+      root.append(line);
+    }
+    if (localMsg || (!running && st.state !== "idle" && st.message)) {
+      const failed = st.state === "failed" || !!localMsg;
+      root.append(make("div", localMsg || st.message, `test-result ${failed ? "ng" : st.state === "done" ? "ok" : ""}`));
+    }
+  }
+
+  async function refresh() {
+    let next;
+    try { next = await api("/api/ai/model-downloads"); }
+    catch (e) {  // 通信に1回失敗しても、実行中ならポーリングを続ける
+      if (RUNNING.includes(lastState)) { clearTimeout(timer); timer = setTimeout(() => refresh().catch(() => {}), 2000); }
+      throw e;
+    }
+    info = next;
+    const state = info.status.state;
+    const finished = state === "done" && RUNNING.includes(lastState);
+    lastState = state;  // await の前後で重ならないよう、onDone の前に同期的に更新する
+    render();
+    if (RUNNING.includes(state)) { clearTimeout(timer); timer = setTimeout(() => refresh().catch(() => {}), 800); }
+    if (finished && onDone) onDone(info.status);
+  }
+
+  async function start(m) {
+    const ok = confirm(`${m.label}（${m.filename}）をダウンロードします。\n\n大きさ: 約 ${gb(m.approx_bytes)}\n保存先: ${info.dest_dir}（空き ${info.free_bytes == null ? "不明" : gb(info.free_bytes)}）\n接続先: Hugging Face（${m.page_url}）\n\nダウンロードの後、公開されている SHA-256 で確かめます。途中で「中止」できます。よろしいですか？`);
+    if (!ok) return;
+    localMsg = "";
+    try { await post_start(m.key); } catch (e) { localMsg = e.message; }
+    await refresh();
+  }
+  const post_start = (key) => api("/api/ai/model-downloads", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key }) });
+
+  refresh().catch(e => { root.textContent = e.message; });
+  return { refresh };
+}
+
+let modelDl = null;
+function startModelDownload() {
+  if (modelDl) { modelDl.refresh().catch(() => {}); return; }
+  modelDl = initModelDownload($("model-dl"), async (status) => {
+    // ダウンロードしたモデルをそのまま保存して、再チェックする
+    if (status.path) { $("model-file").value = status.path; await saveModelFile(); }
+  });
+}
+$("model-save").addEventListener("click", saveModelFile);
+$("model-open").addEventListener("click", async () => {
+  setError("model-error", "");
+  $("model-open").disabled = true;
+  try {
+    const r = await api("/api/dialog/open-file", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "gguf" }) });
+    if (r.path) { $("model-file").value = r.path; await saveModelFile(); }
+  } catch (e) { setError("model-error", e.message); }
+  finally { $("model-open").disabled = false; }
+});
+$("model-load").addEventListener("click", async () => {
+  $("model-load").disabled = true;
+  await runChecks(["local_model_load"], "checks-local-load", "model-busy", "モデルを読み込んでいます");
+  $("model-busy").textContent = "読み込みには数十秒〜数分かかることがあります。";
+  $("model-load").disabled = false;
+});
+
+$("voicevox-detect").addEventListener("click", async () => {
+  setError("voicevox-error", "");
+  try {
+    const d = await api("/api/setup/detect");
+    if (d.voicevox_exe) $("voicevox-exe").value = d.voicevox_exe;
+    else setError("voicevox-error", d.voicevox_hint || "VOICEVOX Nemo の run.exe が見つかりませんでした。展開したフォルダー（windows-cpu など）の run.exe を指定してください。");
+  } catch (e) { setError("voicevox-error", e.message); }
+});
+$("voicevox-save").addEventListener("click", async () => {
+  setError("voicevox-error", "");
+  $("voicevox-save").disabled = true;
+  try {
+    settings = await putJson("/api/setup/paths", { voicevox_exe: $("voicevox-exe").value });
+    await runChecks(["voicevox"], "checks-voicevox", "voicevox-busy", "VOICEVOX Nemo Engine を確認しています。初回はモデルの準備で数分かかることがあります（最大 120 秒）");
+  } catch (e) { setError("voicevox-error", e.message); }
+  $("voicevox-save").disabled = false;
+});
+
+$("summary-recheck").addEventListener("click", runSummary);
+$("finish").addEventListener("click", async () => {
+  try { await api("/api/setup/complete", { method: "POST" }); location.href = "/"; }
+  catch (e) { setError("summary-error", e.message); }
+});
+$("later").addEventListener("click", () => (location.href = "/"));
+
+(async () => {
+  try {
+    const st = await api("/api/setup/status");
+    $("meta").textContent = `バージョン ${st.version}` + (st.setup_completed ? "（セットアップ済み）" : "") + `　データフォルダー: ${st.data_dir}`;
+    $("meta").title = st.data_dir;
+    await loadSettings();
+  } catch (e) {
+    setError("usage-error", "サーバーに接続できません: " + e.message);
+  }
+  renderSteps();
+})();
+</script>
+<div class="brandbar" id="brandbar">
+  <span>版 <span id="brand-version"></span></span><span class="sep">｜</span>
+  <a class="brand-link" href="https://www.8asue.com/fukuei/" target="_blank" rel="noopener noreferrer" title="福栄ラボ(Fukuei Lab)のサイトを開く"><img src="/assets/fukuei-logo-128.png" alt="" width="26" height="26">福栄ラボ(Fukuei Lab)</a>
+</div>
+<script>
+fetch("/api/info").then(r => r.ok ? r.json() : null).then(d => {
+  document.getElementById("brand-version").textContent = d && d.version ? d.version : "";
+}).catch(() => {});
+</script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+# インストーラーのビルドに使うパッケージの入力（固定した結果は requirements-build.txt）。
+# pyproject.toml の dependencies と extras（local・desktop）に、ビルドに要るものを加えてハッシュ付きで固定する。
+# 作り直し: powershell -ExecutionPolicy Bypass -File packaging\update_lock.ps1
+pip==26.3
+setuptools
+wheel
+# llama-cpp-python はソースからビルドする（ビルド済みの CPU 版が Gemma 4 対応版にないため）。版を固定し、ビルドに使う道具も固定する
+llama-cpp-python==0.3.36
+scikit-build-core
+cmake
+ninja
+# PyInstaller はブートローダーをソースからビルドする（配布のブートローダーは誤検出されやすいため）
+pyinstaller==6.22.3
+# PyInstaller のソースのビルドに使う道具（--no-build-isolation のため、ここで固定して先に入れる）
+hatchling

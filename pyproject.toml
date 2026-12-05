@@ -1,0 +1,57 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "doc2video"
+version = "1.0.0b1"
+description = "Turn documents (text, scripts, PDF) into narrated, subtitled explainer videos (MP4) on Windows / 資料から解説動画を作る Windows アプリ"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "google-genai>=2.25",  # Gemini 3.8 TTS の speech_metadata に必要
+    "pymupdf>=1.24",
+    "pillow>=10.4",
+    "python-multipart>=0.0.9",
+    "pydantic>=2.7",
+    "fonttools>=4.50",  # 字幕の幅計算（libass と同じフォントの縦寸法）とフォント一覧
+]
+
+[project.urls]
+Homepage = "https://www.8asue.com/fukuei/"
+Repository = "https://github.com/fukueilab/doc2Video"
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6", "httpx>=0.27", "pyinstaller>=6.10", "pip-audit>=2.7"]
+# ローカルの台本作成（Gemma 4 の GGUF）。Gemma 4 対応は 0.3.25 以降。
+# Windows の CPU 版ビルド済み wheel: --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
+local = ["llama-cpp-python>=0.3.25"]
+# インストール版の専用ウィンドウ（pywebview）とタスクトレイ（pystray）（doc2video/desktop.py）
+desktop = ["pystray>=0.19", "pywebview>=6.0"]
+
+[tool.setuptools.packages.find]
+include = ["doc2video*"]
+
+[tool.setuptools.package-data]
+doc2video = ["static/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "live: 実際の Google API・ローカル Gemma・VOICEVOX Nemo を使うテスト（既定では実行しない。`pytest -m live` で実行）",
+]
+addopts = "-m 'not live'"
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+extend-exclude = ["data"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+# 日本語の文言を含む行は折り返すと読みにくくなるため、行長は `ruff format` に任せる
+ignore = ["E501"]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.File", "fastapi.Form", "fastapi.Depends", "fastapi.Query"]

@@ -1,0 +1,2713 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>doc2Video</title>
+<style>
+  :root {
+    --bg: #f5f7fb; --panel: #fff; --text: #111827; --muted: #6b7280; --line: #e5e7eb;
+    --accent: #2563eb; --accent-weak: #dbeafe; --danger: #b91c1c; --warn: #92400e; --warn-bg: #fef3c7;
+    --ok: #166534; --ok-bg: #dcfce7;
+    --field: #fff; --field-line: #cbd5e1; --soft: #eef2f7; --soft2: #e5e7eb; --error-bg: #fee2e2; --info: #1e40af;
+    --violet: #6d28d9; --violet-bg: #ede9fe; --selected: #fef2f2; --panel-alt: #f8fafc; --on-accent: #fff;
+    --dash-line: #94a3b8; --row-hover: #eff6ff; --row-hover-line: #93c5fd; --text-sub: #4b5563;
+  }
+  :root { color-scheme: light dark; }
+  /* ダークモード。OS の設定に合わせる */
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f172a; --panel: #1e293b; --text: #e5e7eb; --muted: #94a3b8; --line: #334155;
+      --accent: #60a5fa; --accent-weak: #172554; --danger: #fca5a5; --warn: #fcd34d; --warn-bg: #422006;
+      --ok: #86efac; --ok-bg: #14532d;
+      --field: #0f172a; --field-line: #475569; --soft: #273449; --soft2: #334155; --error-bg: #450a0a; --info: #bfdbfe;
+      --violet: #c4b5fd; --violet-bg: #3b0764; --selected: #3f1d1d; --panel-alt: #172033; --on-accent: #0b1220;
+      --dash-line: #64748b; --row-hover: #172554; --row-hover-line: #3b82f6; --text-sub: #cbd5e1;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Yu Gothic UI", "Meiryo", system-ui, sans-serif; background: var(--bg); color: var(--text); }
+  header { background: var(--panel); border-bottom: 1px solid var(--line); padding: 12px 24px; display: flex; gap: 16px; align-items: center; }
+  header h1 { font-size: 18px; margin: 0; }
+  header .health { font-size: 12px; color: var(--muted); margin-left: auto; }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 64px; }
+  section.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 20px 24px; margin-bottom: 20px; }
+  h2 { font-size: 17px; margin: 0 0 14px; }
+  label { font-weight: 600; font-size: 14px; display: block; margin: 14px 0 6px; }
+  .row { display: flex; gap: 20px; flex-wrap: wrap; align-items: flex-end; }
+  .row > div { min-width: 180px; }
+  textarea, input[type=text], input[type=number], select { width: 100%; font: inherit; padding: 8px 10px; border: 1px solid var(--field-line); border-radius: 6px; background: var(--field); }
+  textarea { min-height: 160px; resize: vertical; line-height: 1.6; }
+  .context-menu { position: fixed; z-index: 50; background: var(--field); border: 1px solid var(--line); border-radius: 6px;
+    box-shadow: 0 4px 16px rgba(0,0,0,.15); padding: 4px; display: flex; flex-direction: column; min-width: 190px; }
+  .context-menu button { background: none; color: var(--text); border: none; text-align: left; padding: 7px 12px; border-radius: 4px; }
+  .context-menu button:hover, .context-menu button:focus { background: var(--accent-weak); outline: none; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 6px; }
+  .tabs button { background: var(--soft); color: var(--text); border: 1px solid var(--line); }
+  .tabs button.active { background: var(--accent-weak); border-color: var(--accent); color: var(--accent); font-weight: 700; }
+  button { font: inherit; padding: 8px 16px; border-radius: 6px; border: 1px solid var(--accent); background: var(--accent); color: var(--on-accent); cursor: pointer; }
+  button.secondary { background: var(--field); color: var(--accent); }
+  button:disabled { opacity: .5; cursor: default; }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .error { color: var(--danger); background: var(--error-bg); border-radius: 6px; padding: 10px 12px; white-space: pre-wrap; }
+  .warning { color: var(--warn); background: var(--warn-bg); border-radius: 6px; padding: 10px 12px; }
+  .info { color: var(--info); background: var(--accent-weak); border-radius: 6px; padding: 8px 12px; font-weight: 600; }
+  .info:empty { display: none; }
+  td.times { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .scene textarea.cover-text { min-height: 0; height: auto; resize: vertical; }
+  .hidden { display: none !important; }
+  .scene { display: grid; grid-template-columns: 320px 1fr; gap: 18px; border-top: 1px solid var(--line); padding: 16px 0; }
+  .scene img { width: 100%; aspect-ratio: 16/9; object-fit: contain; background: var(--soft2); border-radius: 6px; border: 1px solid var(--line); }
+  .scene .meta { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .scene textarea { min-height: 120px; }
+  .progress { height: 10px; background: var(--soft2); border-radius: 5px; overflow: hidden; margin-top: 10px; }
+  .cancel-row { margin-top: 16px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .progress.working > div {
+    background-image: linear-gradient(45deg, rgba(255,255,255,.28) 25%, transparent 25%, transparent 50%, rgba(255,255,255,.28) 50%, rgba(255,255,255,.28) 75%, transparent 75%, transparent);
+    background-size: 28px 28px; animation: stripes 0.8s linear infinite;
+  }
+  @keyframes stripes { from { background-position: 28px 0; } to { background-position: 0 0; } }
+  label.inline { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; margin: 0; }
+  .settings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 4px 20px; }
+  .preview-img { width: 100%; max-width: 640px; aspect-ratio: 16/9; border: 1px solid var(--line); border-radius: 6px; background: var(--soft2); margin-top: 10px; display: block; }
+  h3 { font-size: 15px; margin: 22px 0 4px; padding-top: 14px; border-top: 1px solid var(--line); }
+  h3:first-of-type { border-top: none; padding-top: 0; }
+  td.actions { white-space: nowrap; }
+  td.actions button { font-size: 12px; padding: 3px 10px; }
+  .length small { color: var(--muted); }
+  .badge.cover { background: var(--warn-bg); color: var(--warn); }
+  .progress > div { height: 100%; background: var(--accent); width: 0; transition: width .3s; }
+  video { width: 100%; max-width: 960px; border-radius: 8px; background: #000; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  /* 短い語（種類・状態・見出し）は途中で折り返さない（「文/章」のように割れないように）*/
+  #view-list th, td.nowrap, td.length { white-space: nowrap; }
+  td, th { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  a { color: var(--accent); }
+  .scene video { width: 100%; aspect-ratio: 16/9; background: #000; border-radius: 6px; }
+  .scene .head { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; margin-bottom: 6px; }
+  .scene .head input { width: 18px; height: 18px; }
+  .scene.selected { background: var(--selected); }
+  .scene .drag-handle { cursor: grab; color: var(--muted); font-size: 18px; line-height: 1; user-select: none; padding: 0 2px; }
+  .scene .dup-scene { margin-left: auto; font-size: 12px; padding: 2px 10px; }
+  .scene.dragging { opacity: .45; }
+  .scene.drop-before { box-shadow: 0 -3px 0 0 var(--accent); }
+  .scene.drop-after { box-shadow: 0 3px 0 0 var(--accent); }
+  .badge { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 10px; background: var(--accent-weak); color: var(--accent); }
+  .badge.video { background: var(--violet-bg); color: var(--violet); }
+  .silent-row { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); margin-top: 6px; }
+  .silent-row input { width: 72px; padding: 4px 6px; }
+  .gap-row { flex-wrap: wrap; }
+  .insert-row { display: flex; justify-content: center; padding: 4px 0; }
+  .insert-row button { font-size: 13px; padding: 4px 14px; background: var(--field); color: var(--muted); border: 1px dashed var(--dash-line); }
+  .insert-row button:hover { color: var(--accent); border-color: var(--accent); }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0 6px; font-size: 14px; }
+  .toolbar .spacer { flex: 1; }
+  button.danger { background: var(--field); color: var(--danger); border-color: var(--danger); }
+  .script-row { display: flex; gap: 10px; width: 100%; text-align: left; align-items: baseline; background: var(--field); color: inherit; border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; margin: 0 0 4px; font-weight: 400; cursor: pointer; }
+  .script-row:hover, .script-row:focus-visible { background: var(--row-hover); border-color: var(--row-hover-line); }
+  .script-row .t { font-variant-numeric: tabular-nums; color: var(--accent); min-width: 3.4em; }
+  .script-row .n { color: var(--muted); min-width: 2.2em; }
+  .script-row .h { font-weight: 600; white-space: nowrap; }
+  .script-row .x { color: var(--text-sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; }
+  .done-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+  .done-actions button { white-space: nowrap; }
+  /* 入力欄の行: 各列を「見出し → 入力欄 → ヒント」の順で上揃えにし、ヒントで他の列がずれないようにする */
+  .row.fields { align-items: flex-start; }
+  .row.fields input[type=number], .row.fields select { height: 40px; }
+  .row.fields .spacer-label { visibility: hidden; }
+  /* 目標の尺の列は固定幅（「おまかせ」の ON/OFF で、長い文言に引きずられて横に広がらないように） */
+  .row.fields > .minutes-col { flex: 0 0 220px; width: 220px; min-width: 0; }
+  .row.fields > .minutes-col .hint { overflow-wrap: anywhere; }
+  /* 設定とセットアップのモデル一覧: 名前・容量の塊は途中で改行しない。バッジと状態は2行目、ボタンは右端 */
+  .model-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; row-gap: 0; align-items: center; margin-top: 8px; }
+  .model-row .model-title { grid-column: 1; display: flex; flex-wrap: wrap; column-gap: 4px; }
+  .model-row .model-title > span { white-space: nowrap; }
+  .model-row .model-tags { grid-column: 1; grid-row: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 4px; }
+  .model-row .model-tags > * { white-space: nowrap; margin: 0; }
+  .model-row button { grid-column: 2; grid-row: 1 / span 2; white-space: nowrap; }
+  .model-row .model-tags:empty { display: none; }
+  .row.fields .actions-col { display: flex; flex-direction: column; }
+  .row.fields .actions-col .controls { display: flex; align-items: center; height: 40px; gap: 14px; }
+  .settings-tabs { border-bottom: 1px solid var(--line); padding-bottom: 8px; margin-bottom: 4px; }
+  .field-error { color: var(--danger); font-size: 12px; margin-top: 4px; min-height: 0; }
+  .ai-block { border: 1px solid var(--line); border-radius: 8px; padding: 6px 16px 14px; margin-top: 14px; }
+  .ai-block h3 { border-top: none; padding-top: 0; margin-top: 10px; }
+  /* 幅が十分あるときは AI 設定のまとまりを2列に並べ、縦に長くなりすぎないようにする*/
+  @media (min-width: 1000px) {
+    .settings-pane[data-pane="ai"]:not(.hidden) { display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; align-items: start; }
+    .settings-pane[data-pane="ai"] > :not(.ai-block) { grid-column: 1 / -1; }
+  }
+  .radio-row { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 6px 0; }
+  .radio-row label { font-weight: 400; margin: 0; display: inline-flex; gap: 6px; align-items: center; }
+  .model-pick { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: center; }
+  .info-list { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 8px 0 16px; }
+  .info-list dt { font-weight: 600; white-space: nowrap; }
+  .info-list dd { margin: 0; word-break: break-all; }
+  .info-links { margin: 6px 0; padding-left: 20px; line-height: 1.9; }
+  .test-result { font-size: 13px; margin-top: 6px; white-space: pre-wrap; }
+  .test-result.ok { color: var(--ok); }
+  .test-result.ng { color: var(--danger); }
+  textarea.dirs { min-height: 70px; font-family: Consolas, monospace; font-size: 13px; }
+  #text.drop-over { border: 2px dashed var(--accent); background: var(--accent-weak); }
+  .file-row { display: flex; align-items: center; gap: 10px; margin-top: 6px; flex-wrap: wrap; }
+  .file-row button { font-size: 13px; padding: 4px 12px; }
+  /* 原稿をスクロールしても画面の上に残す。背景は不透明（原稿が透けない）。高さは --find-bar-h に入れ、見つけた行がバーの陰に隠れないようにする */
+  .find-bar { position: sticky; top: 0; z-index: 20; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin: 10px 0; background: var(--panel-alt); box-shadow: 0 2px 6px rgba(0,0,0,.12); }
+  .find-bar.collapsed .find-body { display: none; }
+  .find-bar .find-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .find-bar .find-head strong { font-size: 14px; }
+  .find-bar .find-body > * { margin-top: 8px; }
+  .find-bar .find-options { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+  .find-bar .find-grid { display: grid; grid-template-columns: minmax(0, 280px) 1fr; gap: 8px 10px; align-items: center; }
+  .find-bar .find-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-width: 0; }
+  #scene-list .scene, #scene-list .scene textarea { scroll-margin-top: calc(var(--find-bar-h, 0px) + 12px); }
+  .bgm-row .bgm-state { font-size: 13px; color: var(--text-sub); }
+  .bgm-row audio { height: 32px; max-width: 280px; }
+  .find-bar input[type=text] { width: 100%; box-sizing: border-box; padding: 5px 8px; }
+  .find-bar button { font-size: 13px; padding: 4px 12px; }
+  .find-bar .find-count { font-size: 13px; color: var(--muted); min-width: 70px; }
+  .find-bar label.inline { font-weight: 400; font-size: 13px; }
+  @media (max-width: 760px) { .find-bar .find-grid { grid-template-columns: 1fr; } .scene { grid-template-columns: 1fr; } .model-pick { grid-template-columns: 1fr; } }
+  /* 画面左下の固定の帯: 版と福栄ラボ(Fukuei Lab)。ロゴは角丸・余白付きで、明暗どちらの背景でも四角く見えない */
+  body { padding-bottom: 44px; }
+  .brandbar { position: fixed; left: 0; bottom: 0; z-index: 20; display: flex; align-items: center; gap: 10px;
+    padding: 5px 14px 5px 10px; background: var(--panel); color: var(--muted); font-size: 12px;
+    border: 1px solid var(--line); border-left: 0; border-bottom: 0; border-radius: 0 10px 0 0; }
+  .brandbar .sep { color: var(--line); }
+  .brand-link { display: inline-flex; align-items: center; gap: 6px; color: var(--text-sub); text-decoration: none; }
+  .brand-link:hover { color: var(--accent); text-decoration: underline; }
+  .brand-link img { width: 26px; height: 26px; display: block; }
+</style>
+</head>
+<body>
+<header>
+  <h1>doc2Video</h1>
+  <a href="#" id="nav-new">新しく作る</a>
+  <a href="#" id="nav-list">これまでの動画</a>
+  <a href="#" id="nav-settings">設定</a>
+  <span class="health" id="health">確認中…</span>
+</header>
+<main>
+  <div class="warning hidden" id="setup-banner" style="margin-bottom:16px">
+    セットアップが済んでいません。ffmpeg や AI の接続先が使えるかを確かめるには、<a href="/setup">セットアップウィザード</a>を開いてください。
+  </div>
+  <div class="warning hidden" id="local-llm-banner" style="margin-bottom:16px"></div>
+  <!-- 入力 -->
+  <section class="panel" id="view-input">
+    <h2>1. 資料を入力</h2>
+    <!-- 資料の取り込み口は1つ。文章を貼るか、ファイル（PDF・TXT・MD）を落とす／開く。種類は自動で判別する -->
+    <div id="text-area">
+      <label for="text">資料</label>
+      <textarea id="text"></textarea>
+    </div>
+    <div id="pdf-area" class="hidden">
+      <label>資料（PDF）</label>
+      <div class="file-row">
+        <span id="pdf-note"></span>
+        <button type="button" class="secondary" id="pdf-clear">PDF をやめる</button>
+      </div>
+      <input type="file" id="pdf" class="hidden" accept=".pdf,application/pdf">
+      <div class="hint">1ページ = 1シーン。ページごとに AI が解説原稿を作ります。50MB・50ページまで。パスワード付き PDF は使えません。</div>
+    </div>
+    <div class="file-row">
+      <span class="hint" style="margin:0" id="char-count-area"><span id="char-count">0</span> 字</span>
+      <button type="button" class="secondary" id="text-file-btn">ファイルを開く…</button>
+      <input type="file" id="text-file" class="hidden" accept=".txt,.md,.markdown,text/plain,text/markdown,.pdf,application/pdf">
+      <span class="hint" style="margin:0" id="text-file-note">PDF・TXT・MD（UTF-8・Shift_JIS）を開けます。MD は記号を取り除きます</span>
+    </div>
+    <div id="read-mode-area">
+      <label>読み方</label>
+      <label style="font-weight:400"><input type="radio" name="read_mode" value="text" checked> AI が解説原稿を作る（資料・メモから）</label>
+      <label style="font-weight:400;margin-top:0"><input type="radio" name="read_mode" value="verbatim"> 台本としてそのまま読む（空行でシーンを区切る）</label>
+      <label style="font-weight:400;margin-top:0"><input type="radio" name="read_mode" value="rewrite"> 台本を AI が解説原稿に書き直す</label>
+    </div>
+    <div class="row fields">
+      <div class="minutes-col">
+        <label for="minutes">目標の尺（分）</label>
+        <div style="display:flex;gap:10px;align-items:center">
+          <input type="number" id="minutes" min="1" max="10" value="3" style="flex:1">
+          <label class="inline" style="white-space:nowrap"><input type="checkbox" id="minutes-auto"> おまかせ</label>
+        </div>
+        <div class="hint" id="minutes-hint">約 300 字 / 分で原稿を作ります</div>
+      </div>
+      <div>
+        <label for="voice">声</label>
+        <select id="voice"><option value="">読み込み中…</option></select>
+        <div class="hint" id="voice-note"></div>
+      </div>
+      <div>
+        <label for="speed">話す速さ</label>
+        <select id="speed">
+          <option value="slow">ゆっくり</option>
+          <option value="normal" selected>普通</option>
+          <option value="fast">速め</option>
+        </select>
+      </div>
+      <div class="actions-col">
+        <label class="spacer-label" aria-hidden="true">&nbsp;</label>
+        <div class="controls">
+          <button type="button" class="secondary" id="sample-btn">試聴</button>
+          <audio id="sample-audio"></audio>
+          <label class="inline" style="white-space:nowrap"><input type="checkbox" id="cover-check"> 表紙を自動生成する</label>
+          <label class="inline" style="white-space:nowrap" title="設定の「表紙・エンディング」の文を最後に入れます"><input type="checkbox" id="ending-check"> エンディングを入れる</label>
+          <label class="inline" style="white-space:nowrap" title="AI が内容を章に分け、冒頭に目次、各章の始めに今の章を強調した目次を入れます（シーンが 4 つ以上のとき）"><input type="checkbox" id="toc-check"> 目次を入れる</label>
+        </div>
+      </div>
+    </div>
+    <div class="hint hidden" id="minutes-note"></div>
+    <div class="row" style="margin-top:14px;align-items:center">
+      <div><label class="inline"><input type="checkbox" id="bgm-check"> BGM を入れる</label>
+        <div class="hint" id="bgm-default-note"></div></div>
+      <div id="bgm-file-area" class="hidden">
+        <label for="bgm-file" style="margin-top:0">この動画だけ別の BGM（任意）</label>
+        <input type="file" id="bgm-file" accept=".mp3,.wav,.m4a,.aac,.ogg,audio/*">
+      </div>
+    </div>
+    <p class="hint" id="aistudio-note"></p>
+    <div style="margin-top:18px"><button type="button" id="create-btn">原稿を作る</button></div>
+    <p class="error hidden" id="input-error"></p>
+  </section>
+
+  <!-- 進み具合 -->
+  <section class="panel hidden" id="view-progress">
+    <h2 id="progress-title">処理中…</h2>
+    <div id="progress-step">準備しています</div>
+    <div class="hint" id="progress-elapsed"></div>
+    <div class="progress"><div id="progress-bar"></div></div>
+    <div class="cancel-row hidden" id="cancel-row">
+      <button type="button" class="danger" id="cancel-btn">中止</button>
+      <span class="hint" id="cancel-msg"></span>
+    </div>
+  </section>
+
+  <!-- 失敗 -->
+  <section class="panel hidden" id="view-failed">
+    <h2 id="failed-title">処理に失敗しました</h2>
+    <p class="error" id="failed-error"></p>
+    <button type="button" id="retry-script-btn" class="secondary">原稿作成をやり直す</button>
+    <button type="button" id="retry-render-btn" class="hidden">動画生成をやり直す</button>
+  </section>
+
+  <!-- 原稿確認 -->
+  <section class="panel hidden" id="view-script">
+    <h2>2. 原稿を確認・修正</h2>
+    <p class="hint">各シーンの原稿を直してから「動画を生成」を押してください。原稿が空のシーンは、指定した秒数だけ映ります。</p>
+    <div class="toolbar">
+      <label for="regen-minutes" style="margin:0">目標の尺</label>
+      <input type="number" id="regen-minutes" min="1" max="10" style="width:80px"> 分
+      <label class="inline" style="font-weight:400"><input type="checkbox" id="regen-auto"> おまかせ</label>
+      <button type="button" class="secondary" id="regen-btn">この長さで原稿を作り直す</button>
+      <span class="hint" id="regen-hint"></span>
+      <span class="spacer"></span>
+      <button type="button" class="danger" id="delete-btn" disabled>選択したシーンを削除</button>
+    </div>
+    <div class="toolbar">
+      <label for="script-voice" style="margin:0">声</label>
+      <select id="script-voice" style="width:auto;min-width:220px"></select>
+      <label for="script-speed" style="margin:0">話す速さ</label>
+      <select id="script-speed" style="width:auto">
+        <option value="slow">ゆっくり</option>
+        <option value="normal">普通</option>
+        <option value="fast">速め</option>
+      </select>
+      <span class="hint">「保存」または「動画を生成」で反映します</span>
+    </div>
+    <div class="toolbar bgm-row">
+      <label class="inline" style="margin:0"><input type="checkbox" id="script-bgm-check"> BGM を入れる</label>
+      <span class="bgm-state" id="script-bgm-state"></span>
+      <audio id="script-bgm-player" controls preload="none" class="hidden"></audio>
+      <button type="button" class="secondary" id="script-bgm-pick">この動画だけ別の BGM を選ぶ…</button>
+      <button type="button" class="secondary hidden" id="script-bgm-reset">設定の BGM に戻す</button>
+      <input type="file" id="script-bgm-file" class="hidden" accept=".mp3,.wav,.m4a,.aac,.ogg,audio/*">
+    </div>
+    <div class="hint" id="script-bgm-hint">BGM の入れる／入れないは「保存」または「動画を生成」で反映します（選んだファイルはすぐ保存されます）。完成済みの動画は自動では作り直さないので、変えたら「動画を再生成」してください。</div>
+    <div class="find-bar" id="find-bar">
+      <div class="find-head">
+        <strong>検索と置換</strong>
+        <button type="button" class="secondary find-toggle" id="find-toggle" aria-expanded="true">折りたたむ</button>
+      </div>
+      <div class="find-body">
+        <div class="find-options">
+          <label class="inline"><input type="radio" name="find-target" value="subtitle" checked> 字幕表示用原稿</label>
+          <label class="inline"><input type="radio" name="find-target" value="narration"> アナウンス原稿（読み上げ）</label>
+          <label class="inline"><input type="checkbox" id="find-case"> 大文字と小文字を区別する</label>
+        </div>
+        <div class="find-grid">
+          <input type="text" id="find-text" placeholder="検索する文字" aria-label="検索する文字">
+          <div class="find-actions">
+            <button type="button" class="secondary" id="find-prev" disabled>前を検索</button>
+            <button type="button" class="secondary" id="find-next" disabled>次を検索</button>
+            <span class="find-count" id="find-count"></span>
+            <span class="hint" id="find-note" style="margin:0"></span>
+          </div>
+          <input type="text" id="replace-text" placeholder="置き換える文字（空欄は削除）" aria-label="置き換える文字">
+          <div class="find-actions">
+            <button type="button" class="secondary" id="replace-one" disabled>置換</button>
+            <button type="button" class="secondary" id="replace-all" disabled>すべて置換</button>
+            <button type="button" class="secondary" id="replace-undo" disabled>元に戻す</button>
+          </div>
+        </div>
+        <div class="hint">字幕表示用原稿で置換すると、アナウンス原稿が連動中のシーンは置換前の文をアナウンス原稿に残して「個別に編集中」にします（見た目の字幕だけが変わり、読みは変わりません）。アナウンス原稿で置換すると、字幕が自動作成中のシーンは置換前の文を字幕に残します（読みだけが変わります）。表紙とカードの見出しは対象外です。</div>
+      </div>
+    </div>
+    <p class="info" id="script-estimate"></p>
+    <p class="hint" id="tts-plan"></p>
+    <p class="hint" id="script-time"></p>
+    <p class="warning hidden" id="script-warning"></p>
+    <div id="scene-list"></div>
+    <input type="file" id="illust-file" class="hidden" accept="image/png,image/jpeg,image/webp">
+    <input type="file" id="insert-file" class="hidden" accept="image/png,image/jpeg,image/webp,video/*,.mp4,.mov,.webm,.mkv,.avi,.m4v">
+    <div style="margin-top:12px;display:flex;gap:10px;align-items:center">
+      <button type="button" class="secondary" id="save-btn">保存</button>
+      <button type="button" id="render-btn">動画を生成</button>
+      <button type="button" class="secondary" id="export-txt-btn" title="保存してから、見出しとアナウンス原稿を書き出します">原稿を書き出す（txt）</button>
+      <button type="button" class="secondary" id="export-md-btn" title="保存してから、見出しとアナウンス原稿を書き出します">原稿を書き出す（md）</button>
+      <span class="hint" id="total-chars"></span>
+    </div>
+    <p class="error hidden" id="script-error"></p>
+  </section>
+
+  <!-- 完了 -->
+  <section class="panel hidden" id="view-done">
+    <h2>3. 完成</h2>
+    <video id="result-video" controls></video>
+    <p class="hint" id="render-time"></p>
+    <div class="done-actions">
+      <button type="button" id="download-link">MP4 をダウンロード</button>
+      <button type="button" class="secondary" id="open-folder-done">保存フォルダーを開く</button>
+      <button type="button" class="secondary" id="edit-again">原稿を直して作り直す</button>
+    </div>
+    <p class="hint" id="done-file"></p>
+    <p class="error hidden" id="done-error"></p>
+    <div id="done-script-area" class="hidden">
+      <h3 style="margin:18px 0 6px;font-size:15px">台本 <span class="hint">（行を押すと、動画をそのシーンの始めから再生します）</span></h3>
+      <div id="done-script"></div>
+    </div>
+  </section>
+
+  <!-- 設定 -->
+  <section class="panel hidden" id="view-settings">
+    <h2>設定</h2>
+    <div class="tabs settings-tabs" id="settings-tabs" role="tablist">
+      <button type="button" data-tab="subtitle" class="active" role="tab">字幕</button>
+      <button type="button" data-tab="bgm" role="tab">BGM</button>
+      <button type="button" data-tab="cover" role="tab">表紙・エンディング</button>
+      <button type="button" data-tab="scene" role="tab">シーン・長さ</button>
+      <button type="button" data-tab="ai" role="tab">AI 設定</button>
+      <button type="button" data-tab="info" role="tab">保存先・情報</button>
+    </div>
+
+    <div class="settings-pane" data-pane="subtitle">
+    <h3>字幕</h3>
+    <div class="settings-grid">
+      <div><label for="set-line-chars">1行の文字数（10〜40）</label><input type="number" id="set-line-chars" min="10" max="40"><div class="field-error" id="err-line-chars"></div></div>
+      <div><label for="set-font">フォント</label><select id="set-font"><option value="">自動（游ゴシック Bold など）</option></select></div>
+      <div><label for="set-font-size">フォントサイズ（24〜96）</label><input type="number" id="set-font-size" min="24" max="96"><div class="field-error" id="err-font-size"></div></div>
+      <div><label for="set-text-color">文字色</label><input type="color" id="set-text-color"></div>
+      <div><label for="set-bg-color">背景色</label><input type="color" id="set-bg-color"></div>
+      <div><label for="set-bg-opacity">背景の不透明度 <span id="set-bg-opacity-label"></span></label><input type="range" id="set-bg-opacity" min="0" max="100"></div>
+    </div>
+    <p class="hint">1行の文字数 × フォントサイズが画面幅を超える場合は、画面幅に合わせて折り返します。プレビューは保存前の値で表示します（文字数・サイズ・フォントは入力欄から離れたときに反映）。</p>
+    <img class="preview-img" id="subtitle-preview" alt="字幕のプレビュー">
+    <p class="error hidden" id="subtitle-preview-error"></p>
+    </div>
+
+    <div class="settings-pane hidden" data-pane="bgm">
+    <h3>BGM</h3>
+    <p>既定の BGM: <strong id="bgm-current">未登録</strong></p>
+    <audio controls id="bgm-audio" class="hidden"></audio>
+    <div class="row">
+      <div><label for="set-bgm-file">BGM ファイルを登録（MP3 / WAV / M4A / AAC / OGG、30MB まで）</label><input type="file" id="set-bgm-file" accept=".mp3,.wav,.m4a,.aac,.ogg,audio/*"></div>
+      <div><button type="button" class="danger" id="bgm-remove-btn">BGM を削除</button></div>
+    </div>
+    <label for="set-bgm-volume">BGM の音量（ナレーションに対して）<span id="set-bgm-volume-label"></span></label>
+    <input type="range" id="set-bgm-volume" min="0" max="50" style="max-width:360px">
+    <label for="set-bgm-fade">動画の終わりのフェードアウト（0〜10 秒。0 はフェードなし）</label>
+    <input type="number" id="set-bgm-fade" min="0" max="10" step="0.5" style="max-width:120px">
+    <p class="hint">BGM は動画より短ければ繰り返し、動画の最後の指定した秒数でフェードアウトします。</p>
+    </div>
+
+    <div class="settings-pane hidden" data-pane="cover">
+    <h3>表紙・エンディングの背景</h3>
+    <p class="hint">「表紙を自動生成する」「エンディングを入れる」のときに使います。</p>
+    <div class="row">
+      <div><label for="set-cover-color">背景色</label><input type="color" id="set-cover-color"></div>
+      <div><label for="set-cover-image">背景画像（PNG / JPEG / WebP。登録すると背景色より優先）</label><input type="file" id="set-cover-image" accept="image/png,image/jpeg,image/webp"></div>
+      <div><button type="button" class="danger" id="cover-image-remove-btn">背景画像を削除</button></div>
+    </div>
+    <img class="preview-img" id="cover-preview" alt="表紙のプレビュー">
+    <p class="error hidden" id="cover-preview-error"></p>
+    <h3>エンディング（「エンディングを入れる」のとき）</h3>
+    <label for="set-ending-text">エンディングの文（40 字まで。Enter で改行・3 行まで）</label>
+    <textarea id="set-ending-text" rows="2" maxlength="40" style="min-height:70px"></textarea>
+    <div class="hint">動画の最後のシーンに大きく出し、同じ文を読み上げます。確認画面で動画ごとに直せます。</div>
+    </div>
+
+    <div class="settings-pane hidden" data-pane="scene">
+      <h3>ナレーションの前後の間（既定）</h3>
+      <p class="hint">原稿のあるシーンで、シーンが始まってからナレーションを始めるまでと、読み終わってから次のシーンに移るまでの無音です（表紙を含む）。
+        確認画面でシーンごとに変えられ、空欄のシーンにはこの値を使います。変えても音声は作り直しません。原稿が空のシーンは「原稿が空のとき ○ 秒映す」の秒数です。</p>
+      <div class="settings-grid">
+        <div><label for="set-scene-lead">ナレーションの前（0〜10 秒）</label><input type="number" id="set-scene-lead" min="0" max="10" step="0.1"></div>
+        <div><label for="set-scene-tail">読み終わった後（0〜10 秒）</label><input type="number" id="set-scene-tail" min="0" max="10" step="0.1"></div>
+      </div>
+      <h3>原稿の長さの目安</h3>
+      <p class="hint">目標の尺から原稿の分量を決めるときと、長さの目安・注意に使います。話す速さや声に合わせて変えてください。
+        変えた値は、次に作る原稿から使います（作った原稿は変えません）。</p>
+      <div class="settings-grid">
+        <div><label for="set-chars-per-minute">1 分あたりの字数（150〜600）</label><input type="number" id="set-chars-per-minute" min="150" max="600" step="10"></div>
+        <div><label for="set-length-tolerance">目標から離れたら注意（5〜90%）</label><input type="number" id="set-length-tolerance" min="5" max="90" step="5"></div>
+      </div>
+    </div>
+
+    <div class="settings-pane hidden" data-pane="ai">
+      <p><a href="/setup"><button type="button" class="secondary">セットアップウィザードを開く</button></a>
+        <span class="hint">前提条件（ffmpeg・認証・モデル・VOICEVOX Nemo）を順番にチェックします。</span></p>
+      <p class="hint">台本作成と音声合成は、それぞれ別の接続先を選べます。「この PC の中」は資料を外に送りません（台本作成は GGUF 形式 AI モデル、音声合成は VOICEVOX Nemo Engine）。</p>
+
+      <div class="ai-block">
+        <h3>台本作成</h3>
+        <div class="radio-row" id="script-backend-radios">
+          <label><input type="radio" name="script_backend" value="vertex"> Google Cloud（Vertex AI）</label>
+          <label><input type="radio" name="script_backend" value="aistudio"> Google AI Studio</label>
+          <label><input type="radio" name="script_backend" value="local"> この PC の中（GGUF 形式 AI モデル）</label>
+        </div>
+        <div id="script-google">
+          <label for="set-text-model">モデル</label>
+          <div class="model-pick">
+            <select id="set-text-model-list" aria-label="台本作成のモデルの一覧"><option value="">（一覧を更新すると選べます）</option></select>
+            <input type="text" id="set-text-model" placeholder="モデル ID を手入力（例: gemini-3.8-flash）">
+            <button type="button" class="secondary" data-models="script">一覧を更新</button>
+          </div>
+          <div class="test-result" id="script-models-msg"></div>
+        </div>
+        <div id="script-local" class="hidden">
+          <p class="hint">標準のモデルは <b>gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf</b>（約 4.2 GB）です。PC のメモリが少ないときは、軽い <b>gemma-4-E2B-it-qat-UD-Q4_K_XL.gguf</b>（約 2.6 GB）を選んでください。下の「ダウンロード」で <a href="https://huggingface.co/unsloth" target="_blank" rel="noopener">Hugging Face（unsloth）</a> から取得できます。手元にあるファイルを使うときは、下のモデルで指定してください。</p>
+          <p class="hint" id="local-llm-status"></p>
+          <div id="model-dl"></div>
+          <label for="set-local-model-file">モデル</label>
+          <div class="model-pick" style="grid-template-columns: 1fr auto">
+            <input type="text" id="set-local-model-file" placeholder="GGUF 形式 AI モデルのファイル（.gguf）のパス">
+            <button type="button" class="secondary" id="local-model-open">開く…</button>
+          </div>
+          <div class="hint">「開く…」で .gguf のファイルを選ぶか、パスを入力してください。選んだファイルのフォルダーは、下の一覧にも加わります。</div>
+          <div class="warning hidden" id="local-memory-msg" style="margin-top:6px"></div>
+          <label for="set-local-model">よく使うフォルダーの一覧から選ぶ</label>
+          <div class="model-pick" style="grid-template-columns: 1fr auto">
+            <select id="set-local-model"></select>
+            <button type="button" class="secondary" id="local-models-btn">一覧を更新</button>
+          </div>
+          <div class="test-result" id="local-models-msg"></div>
+          <details style="margin-top:8px">
+            <summary class="hint" style="cursor:pointer">よく使うフォルダーを編集する</summary>
+            <label for="set-model-dirs">よく使うフォルダー（1行に1つ。フォルダー以下の .gguf を一覧に出します）</label>
+            <textarea id="set-model-dirs" class="dirs" placeholder="data/models"></textarea>
+          </details>
+          <div class="hint">小さいモデルは原稿の質が落ちることがあるので、気になるときは E4B / 12B などの大きいモデルを選んでください。PDF はページの文字だけを読みます（画像は読めません）。</div>
+        </div>
+        <div style="margin-top:10px"><button type="button" class="secondary" data-test="script">保存して動作確認</button></div>
+        <div class="test-result" id="test-script-msg"></div>
+      </div>
+
+      <div class="ai-block">
+        <h3>音声合成</h3>
+        <div class="radio-row" id="tts-backend-radios">
+          <label><input type="radio" name="tts_backend" value="vertex"> Google Cloud（Vertex AI）</label>
+          <label><input type="radio" name="tts_backend" value="aistudio"> Google AI Studio</label>
+          <label><input type="radio" name="tts_backend" value="local"> この PC の中（VOICEVOX Nemo）</label>
+        </div>
+        <div id="tts-google">
+          <label for="set-tts-model">モデル</label>
+          <div class="model-pick">
+            <select id="set-tts-model-list" aria-label="音声合成のモデルの一覧"><option value="">（一覧を更新すると選べます）</option></select>
+            <input type="text" id="set-tts-model" placeholder="モデル ID を手入力（例: gemini-3.8-flash-tts）">
+            <button type="button" class="secondary" data-models="tts">一覧を更新</button>
+          </div>
+          <div class="test-result" id="tts-models-msg"></div>
+        </div>
+        <div id="tts-local" class="hidden">
+          <label for="set-voicevox-url">エンジンの接続先（URL）</label>
+          <input type="text" id="set-voicevox-url" placeholder="http://127.0.0.1:50121">
+          <label for="set-voicevox-exe">エンジンのプログラム（run.exe）の場所</label>
+          <div class="model-pick" style="grid-template-columns: 1fr auto">
+            <input type="text" id="set-voicevox-exe" placeholder="…\voicevox_nemo_engine\windows-cpu\run.exe">
+            <button type="button" class="secondary" id="voicevox-exe-open">開く…</button>
+          </div>
+          <div class="test-result" id="voicevox-exe-msg"></div>
+          <label for="set-voicevox-style">既定の声</label>
+          <select id="set-voicevox-style"><option value="">（動作確認すると選べます）</option></select>
+          <div class="hint">エンジンが止まっていれば、声の一覧・試聴・音声合成のときに起動します（最大 120 秒）。アプリを終了すると、アプリが起動したエンジンだけ止めます。</div>
+        </div>
+        <div style="margin-top:10px"><button type="button" class="secondary" data-test="tts">保存して動作確認</button></div>
+        <div class="test-result" id="test-tts-msg"></div>
+      </div>
+
+      <div class="ai-block">
+        <h3>AI への共通の指示（システムプロンプト）</h3>
+        <p class="hint">原稿・見出し・表紙を作るときに、毎回 AI に渡す指示です（役割・口調・読み上げのための書き方）。
+          出力の形の指示は別に付けるので、ここには書かなくてかまいません。</p>
+        <textarea id="set-system-prompt" rows="5" maxlength="4000" aria-label="AI への共通の指示"></textarea>
+        <div style="margin-top:6px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+          <button type="button" class="secondary" id="system-prompt-reset">初期値に戻す</button>
+          <span class="hint" id="system-prompt-state"></span>
+        </div>
+        <label for="set-local-temperature" style="margin-top:12px">この PC の中の AI の温度（0〜2・既定 0.7）</label>
+        <input type="number" id="set-local-temperature" min="0" max="2" step="0.1" style="max-width:120px">
+        <div class="hint">小さいほど毎回同じような文、大きいほど変化のある文になります。</div>
+      </div>
+
+      <div class="ai-block" id="google-common">
+        <h3>Google の接続設定（共通）</h3>
+        <div class="settings-grid">
+          <div><label for="set-gcp-project">Vertex AI のプロジェクト ID</label><input type="text" id="set-gcp-project" placeholder="空欄なら gcloud の既定のプロジェクト"></div>
+          <div><label for="set-gcp-location">Vertex AI のリージョン</label><input type="text" id="set-gcp-location" placeholder="global"></div>
+          <div><label for="set-api-key">Google AI Studio の API キー</label><input type="password" id="set-api-key" autocomplete="off"><div class="hint" id="api-key-note"></div></div>
+        </div>
+        <p class="hint">モデルの一覧と動作確認は、設定を保存してから、保存した接続設定で行います。Google AI Studio の無料枠では入力が学習に使われることがあります。機密の資料は有料枠か Vertex AI で扱ってください。</p>
+      </div>
+    </div>
+
+    <div class="settings-pane hidden" data-pane="info">
+      <h3>作った動画の保存先</h3>
+      <p class="hint">新しく作る動画を保存するフォルダーです。変えても、これまでの動画は元のフォルダーに残り、一覧には出なくなります
+        （保存先を元に戻せば、また一覧に出ます）。原稿作成・動画生成の実行中は変えられません。</p>
+      <div class="model-pick" style="grid-template-columns: 1fr auto">
+        <input type="text" id="set-projects-dir" aria-label="作った動画の保存先">
+        <button type="button" class="secondary" id="projects-dir-open">開く…</button>
+      </div>
+      <div style="margin-top:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <button type="button" class="secondary" id="projects-dir-apply">保存先を変更する</button>
+        <button type="button" class="secondary" id="projects-dir-reset">既定に戻す</button>
+        <span class="hint" id="projects-dir-default"></span>
+      </div>
+      <div class="test-result" id="projects-dir-msg"></div>
+      <h3>doc2Video について</h3>
+      <dl class="info-list">
+        <dt>版</dt><dd id="info-version">確認中…</dd>
+        <dt>制作</dt><dd><a class="brand-link" href="https://www.8asue.com/fukuei/" target="_blank" rel="noopener noreferrer"><img src="/assets/fukuei-logo-128.png" alt="" width="26" height="26">福栄ラボ(Fukuei Lab)</a></dd>
+        <dt>データフォルダー</dt><dd id="info-data-dir"></dd>
+        <dt>作った動画の保存先</dt><dd id="info-projects-dir"></dd>
+        <dt class="hidden" id="info-logs-label">処理の記録（ログ）</dt><dd class="hidden" id="info-logs-dir"></dd>
+      </dl>
+      <h3>前提のソフトとモデルの入手先</h3>
+      <p class="hint">セットアップウィザードと同じ入手先です。必要なものを選んだ接続先に合わせて確かめるには、<a href="/setup">セットアップウィザード</a>を開いてください。</p>
+      <ul class="info-links" id="info-links"></ul>
+      <p class="error hidden" id="info-error"></p>
+      <h3>設定のバックアップと復元</h3>
+      <p class="hint">字幕・BGM・表紙・シーン・AI の設定と、登録した BGM・表紙の背景画像を1つのファイル（ZIP）に保存します。
+        Google AI Studio の API キーは入りません（復元した後に入れ直してください）。</p>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <button type="button" class="secondary" id="backup-btn">設定のバックアップ</button>
+        <button type="button" class="secondary" id="restore-btn">バックアップから復元…</button>
+        <input type="file" id="restore-file" accept=".zip,application/zip" class="hidden">
+      </div>
+      <div class="test-result" id="backup-msg"></div>
+    </div>
+
+    <div style="margin-top:20px;display:flex;gap:10px;align-items:center" id="settings-save-row">
+      <button type="button" id="settings-save-btn">設定を保存</button>
+      <span class="hint" id="settings-msg"></span>
+    </div>
+    <p class="error hidden" id="settings-error"></p>
+  </section>
+
+  <!-- 一覧 -->
+  <section class="panel hidden" id="view-list">
+    <h2>これまでの動画</h2>
+    <div class="file-row" style="margin-bottom:8px">
+      <button type="button" class="danger" id="bulk-delete-btn" disabled>選んだものを削除</button>
+      <span class="hint" style="margin:0">行を右クリックすると、開く・保存フォルダーを開く・パスをコピー・コピーを作るを選べます</span>
+    </div>
+    <p class="error hidden" id="list-error"></p>
+    <p class="hint hidden" id="list-note"></p>
+    <table><thead><tr><th><input type="checkbox" id="select-all" aria-label="すべて選ぶ"></th><th>作成日時</th><th>タイトル</th><th>長さ</th><th>大きさ</th><th>種類</th><th>状態</th><th>かかった時間</th><th></th></tr></thead><tbody id="project-rows"></tbody></table>
+    <div class="context-menu hidden" id="list-menu" role="menu">
+      <button type="button" role="menuitem" data-menu="open">開く</button>
+      <button type="button" role="menuitem" data-menu="folder">保存フォルダーを開く</button>
+      <button type="button" role="menuitem" data-menu="copy-path">パスをコピー</button>
+      <button type="button" role="menuitem" data-menu="duplicate">コピーを作る</button>
+    </div>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const STATUS_LABEL = { created: "作成", scripting: "原稿作成中", script_ready: "原稿確認待ち", rendering: "動画生成中", done: "完成", failed: "失敗" };
+const KIND_LABEL = { text: "文章", script: "台本", pdf: "PDF" };
+let kind = "text";
+let current = null;
+let pollTimer = null;
+
+async function api(path, options = {}) {
+  const res = await fetch(path, options);
+  if (!res.ok) {
+    let detail = res.statusText;
+    try { const body = await res.json(); detail = typeof body.detail === "string" ? body.detail : JSON.stringify(body.detail); } catch (_) {}
+    throw new Error(detail);
+  }
+  const type = res.headers.get("content-type") || "";
+  return type.includes("application/json") ? res.json() : res;
+}
+
+// 画面を移ったら、隠れる画面で再生中の動画・音声（完成動画・挿入動画・BGM・試聴）を止める。
+// 止めた位置は残し、戻ってきても自動では再生しない
+function pauseMediaIn(viewId) {
+  for (const m of $(viewId).querySelectorAll("video, audio")) { if (!m.paused) m.pause(); }
+}
+function show(view) {
+  for (const id of ["view-input", "view-progress", "view-failed", "view-script", "view-done", "view-list", "view-settings"]) {
+    if (id !== view) pauseMediaIn(id);
+    $(id).classList.toggle("hidden", id !== view);
+  }
+}
+function setError(id, message) { const el = $(id); el.textContent = message || ""; el.classList.toggle("hidden", !message); }
+
+async function loadHealth() {
+  try {
+    const h = await api("/api/health");
+    const problems = [];
+    if (!h.ffmpeg) problems.push("ffmpeg なし");
+    if (!h.font) problems.push("日本語フォントなし");
+    // 利用者の言葉で接続先だけを出し、モデル名（内部の識別子）はマウスを重ねたときに出す
+    const scriptLabel = SCRIPT_LABEL[h.script_backend] || h.script_backend;
+    const ttsLabel = TTS_LABEL[h.tts_backend] || h.tts_backend;
+    $("health").textContent = `台本作成: ${scriptLabel}／ 音声: ${ttsLabel}` + (problems.length ? "　⚠ " + problems.join("・") : "");
+    $("health").title = `台本作成のモデル: ${h.text_model}\n音声合成のモデル: ${h.tts_model}`;
+    $("aistudio-note").textContent = (h.script_backend === "aistudio" || h.tts_backend === "aistudio") ? "※ Google AI Studio の無料枠では入力が学習に使われることがあります。機密の資料は有料枠か Vertex AI で扱ってください。" : "";
+    // この PC の中で台本を作る設定なのに llama-cpp-python が無いときは、原稿作成の前に知らせる
+    const llmMissing = h.script_backend === "local" && h.local_llm_available === false;
+    setError("local-llm-banner", llmMissing ? `この PC の中で台本を作る AI エンジン（llama-cpp-python）が入っていません。${h.local_llm_help || ""}` : "");
+    // 古いサーバーは local_llm_available を返さない。その場合は「導入済み」と言い切らない
+    $("local-llm-status").textContent = h.local_llm_available === true
+      ? "AI エンジン（llama-cpp-python）: 導入済み"
+      : h.local_llm_available === false
+        ? `AI エンジン（llama-cpp-python）: 未導入。${h.local_llm_help || ""}`
+        : "AI エンジン（llama-cpp-python）: 状態を確認できません（サーバーを再起動してください）";
+    if (h.chars_per_minute) charsPerMinute = h.chars_per_minute;
+    if (h.auto_max_minutes) { autoMaxMinutes = h.auto_max_minutes; autoIsLocal = h.script_backend === "local"; localBudget = h.local_budget || null; updateMinutesHint(); }
+  } catch (e) { $("health").textContent = "サーバーに接続できません"; }
+}
+
+// 「おまかせ」の上限（分）。Google は 60 分、この PC の中の AI は扱える量に収まる長さ（サーバーの auto_max_minutes）。
+// この PC の中の AI は、資料が長いと出力に回せる量が減るので、本文の字数から目安を出し直す（サーバーの local_budget）
+let autoMaxMinutes = 60, autoIsLocal = false, localBudget = null;
+let charsPerMinute = 300;  // 設定の「1 分あたりの字数」（/api/health から受け取る）
+function autoMinutesNow() {
+  if (!localBudget || kind === "pdf") return autoMaxMinutes;
+  const b = localBudget, input = $("text").value.length * b.tokens_per_char;
+  const budget = Math.min(b.max_tokens, b.n_ctx - input - b.overhead_tokens);
+  return Math.max(1, Math.min(autoMaxMinutes, Math.floor(budget / b.tokens_per_char / charsPerMinute)));
+}
+function autoLabel() { return `最大 ${autoMinutesNow()} 分まで${autoIsLocal ? "。この PC の中の AI は、長い原稿は数十分かかることがあります" : ""}`; }
+function updateMinutesHint() {
+  // 列内は短い文言だけ。長い注意文は別領域（#minutes-note）に出して、列の幅を変えない
+  const auto = $("minutes-auto").checked;
+  $("minutes-hint").textContent = auto ? "資料の内容に必要な長さで作ります" : `約 ${charsPerMinute} 字 / 分で原稿を作ります`;
+  $("minutes-note").textContent = auto ? `おまかせ: ${autoLabel()}` : "";
+  $("minutes-note").classList.toggle("hidden", !auto);
+}
+
+// ---- 入力画面の初期化（「新しく作る」）----
+// 声・話す速さは前回選んだ値を残す
+function inputDirty() {
+  return $("text").value.trim() !== "" || $("pdf").files.length > 0 || $("bgm-file").files.length > 0;
+}
+function resetInputForm() {
+  $("text").value = "";
+  textSourceName = "";
+  $("char-count").textContent = "0";
+  $("pdf").value = "";
+  $("pdf-note").textContent = "";
+  $("text-file").value = "";
+  $("bgm-file").value = "";
+  for (const r of document.querySelectorAll("input[name=read_mode]")) r.checked = r.value === "text";
+  setKind("text");
+  $("minutes").value = 3;
+  $("minutes-auto").checked = false;
+  $("minutes").disabled = false;
+  updateMinutesHint();
+  $("cover-check").checked = false;
+  $("ending-check").checked = false;
+  $("toc-check").checked = false;
+  $("bgm-check").checked = false;
+  $("bgm-file-area").classList.add("hidden");
+  $("text-file-note").textContent = TEXT_FILE_NOTE;
+  setError("input-error", "");
+}
+
+// ---- 本文に TXT / MD ファイルを読み込む（文字コードの判定と MD の記号の取り除きはサーバーの /api/text/plain）----
+const TEXT_FILE_NOTE = "PDF・TXT・MD（UTF-8・Shift_JIS）を開けます。MD は記号を取り除きます";
+// 本文欄に読み込んだファイルの名前。完成した動画のファイル名（元ファイル名_タイトル.mp4）に使う。本文を空にしたら忘れる
+let textSourceName = "";
+async function loadTextFile(file) {
+  setError("input-error", "");
+  if (!/\.(txt|md|markdown)$/i.test(file.name)) { setError("input-error", "開けるのは PDF・TXT・MD（Markdown）のファイルです。"); return; }
+  if ($("text").value.trim() && !confirm(`本文に入力済みの内容があります。「${file.name}」の内容で置き換えますか？`)) return;
+  const form = new FormData();
+  form.append("file", file);
+  try {
+    const r = await api("/api/text/plain", { method: "POST", body: form });
+    $("text").value = r.text;
+    textSourceName = file.name;
+    // PDF を選んでいたら、読み込んだ文章を使う（PDF はやめる）
+    if (kind === "pdf") { $("pdf").value = ""; showPdfNote(); setKind(textKind()); }
+    $("char-count").textContent = r.chars.toLocaleString();
+    updateMinutesHint();
+    const enc = { shift_jis: "Shift_JIS", "utf-16": "UTF-16" }[r.encoding] || "UTF-8";
+    const garbled = (r.text.match(/�/g) || []).length;
+    $("text-file-note").textContent = `「${file.name}」を読み込みました（${enc}・${r.chars.toLocaleString()} 字${r.markdown ? "・Markdown の記号を取り除きました" : ""}）`
+      + (garbled ? "。読めない文字があります。文字化けしていないか確かめてください" : "");
+  } catch (e) { setError("input-error", e.message); }
+}
+
+const SCRIPT_LABEL = { vertex: "Google Cloud", aistudio: "Google AI Studio", local: "この PC の中の AI" };
+const TTS_LABEL = { vertex: "Google Cloud", aistudio: "Google AI Studio", local: "VOICEVOX Nemo（この PC の中）" };
+let voiceList = [];
+
+// 声の一覧は、AI 設定で選んだ音声合成の接続先の声（VOICEVOX Nemo は止まっていれば起動されるので時間がかかることがある）
+async function loadVoices() {
+  const previous = $("voice").value;
+  $("voice").innerHTML = `<option value="">読み込み中…</option>`;
+  $("voice-note").textContent = "";
+  $("sample-btn").disabled = true;
+  try {
+    voiceList = await api("/api/voices");
+    if (!voiceList.length) throw new Error("使える声がありません。");
+    $("voice").innerHTML = voiceList.map(v => `<option value="${escapeHtml(v.name)}">${escapeHtml(v.label)}</option>`).join("");
+    let pick = voiceList.some(v => v.name === previous) ? previous : null;
+    if (!pick) { try { pick = (await api("/api/voices/default")).name; } catch (_) {} }
+    $("voice").value = voiceList.some(v => v.name === pick) ? pick : voiceList[0].name;
+    $("sample-btn").disabled = false;
+  } catch (e) {
+    voiceList = [];
+    $("voice").innerHTML = `<option value="">（声を読み込めません）</option>`;
+    $("voice-note").textContent = `声の一覧を取得できません: ${e.message}`;
+  }
+}
+
+function fillScriptVoice(p) {
+  const options = voiceList.map(v => `<option value="${escapeHtml(v.name)}">${escapeHtml(v.label)}</option>`);
+  if (!voiceList.some(v => v.name === p.voice.name)) {
+    options.unshift(`<option value="${escapeHtml(p.voice.name)}">（今の接続先にない声: ${escapeHtml(p.voice.label || p.voice.name)}）</option>`);
+  }
+  $("script-voice").innerHTML = options.join("");
+  $("script-voice").value = p.voice.name;
+  $("script-speed").value = p.voice.speed;
+  pickedBgmName = "";
+  renderScriptBgm(p, !!p.input.bgm);
+  // 設定の BGM が登録されているかは設定から取り直して、表示を合わせる
+  api("/api/settings").then(st => {
+    settingsHasBgm = !!st.bgm_file;
+    settingsBgmVolume = st.bgm_volume;
+    if (current === p) renderScriptBgm(p, $("script-bgm-check").checked);
+  }).catch(() => {});
+}
+
+// ---- 原稿確認の BGM（入れる／入れない・この動画だけのファイル・試聴）----
+let settingsHasBgm = false;
+let settingsBgmVolume = null;
+let pickedBgmName = "";  // 今の画面で選んだファイルの名前（保存したファイルは bgm.拡張子 になるため）
+function releaseBgmPlayer() {  // 試聴中のファイルを手放す（Windows は開いたままだと差し替え・削除できない）
+  const player = $("script-bgm-player");
+  player.pause(); player.removeAttribute("src"); player.load();
+}
+function renderScriptBgm(p, checked) {
+  const own = p.input.bgm_file;
+  $("script-bgm-check").checked = checked;
+  let src = "";
+  if (own) {
+    $("script-bgm-state").textContent = `この動画だけの BGM を使います（${pickedBgmName || own}）`;
+    src = `/api/projects/${p.id}/bgm?t=${Date.now()}`;
+  } else if (settingsHasBgm) {
+    $("script-bgm-state").textContent = settingsBgmVolume == null ? "設定の BGM を使います" : `BGM 音量を設定の BGM で指定した ${settingsBgmVolume}% で使います`;
+    src = `/api/settings/bgm?t=${Date.now()}`;
+  } else {
+    $("script-bgm-state").textContent = "BGM が未登録です（設定画面で登録するか、この動画用のファイルを選んでください）";
+  }
+  const player = $("script-bgm-player");
+  player.classList.toggle("hidden", !src);
+  if (src) player.src = src; else { player.removeAttribute("src"); player.load(); }
+  $("script-bgm-reset").classList.toggle("hidden", !own);
+}
+$("script-bgm-pick").addEventListener("click", () => $("script-bgm-file").click());
+$("script-bgm-file").addEventListener("change", async () => {
+  const f = $("script-bgm-file").files[0];
+  if (!f || !current) return;
+  setError("script-error", "");
+  const form = new FormData();
+  form.append("file", f);
+  releaseBgmPlayer();
+  try {
+    const p = await api(`/api/projects/${current.id}/bgm`, { method: "POST", body: form });
+    pickedBgmName = f.name;
+    current = p;
+    renderScriptBgm(p, true);  // ファイルを選んだなら、その BGM を入れるつもりなのでオンにする（保存で反映）
+  } catch (e) { setError("script-error", e.message); renderScriptBgm(current, $("script-bgm-check").checked); }
+  finally { $("script-bgm-file").value = ""; }
+});
+$("script-bgm-reset").addEventListener("click", async () => {
+  if (!current) return;
+  setError("script-error", "");
+  releaseBgmPlayer();
+  try {
+    const p = await api(`/api/projects/${current.id}/bgm`, { method: "DELETE" });
+    pickedBgmName = "";
+    current = p;
+    renderScriptBgm(p, $("script-bgm-check").checked);
+  } catch (e) { setError("script-error", e.message); renderScriptBgm(current, $("script-bgm-check").checked); }
+});
+
+// 種類（kind）は、PDF を選んでいれば pdf、そうでなければ「読み方」で text / script に決める
+const readMode = () => document.querySelector("input[name=read_mode]:checked").value;
+const textKind = () => (readMode() === "text" ? "text" : "script");
+function setKind(k) {
+  kind = k;
+  $("text-area").classList.toggle("hidden", k === "pdf");
+  $("char-count-area").classList.toggle("hidden", k === "pdf");
+  $("pdf-area").classList.toggle("hidden", k !== "pdf");
+  $("read-mode-area").classList.toggle("hidden", k === "pdf");
+  $("text").placeholder = (k === "script" ? "読み上げる台本を入力してください。空行でシーンを区切ります（20,000 字まで）。" : "解説したい資料の文章を貼り付けてください（20,000 字まで）。")
+    + "PDF・TXT・MD ファイルをここにドラッグ＆ドロップして開くこともできます";
+  updateMinutesHint();
+}
+
+async function createProject() {
+  setError("input-error", "");
+  const form = new FormData();
+  form.append("kind", kind);
+  form.append("target_minutes", $("minutes-auto").checked ? "auto" : $("minutes").value);
+  form.append("voice", $("voice").value);
+  form.append("speed", $("speed").value);
+  form.append("cover", $("cover-check").checked ? "true" : "false");
+  form.append("ending", $("ending-check").checked ? "true" : "false");
+  form.append("toc", $("toc-check").checked ? "true" : "false");
+  form.append("bgm", $("bgm-check").checked ? "true" : "false");
+  if ($("bgm-check").checked && $("bgm-file").files[0]) form.append("bgm_file", $("bgm-file").files[0]);
+  if (kind === "pdf") {
+    const f = $("pdf").files[0];
+    if (!f) { setError("input-error", "PDF ファイルを選んでください。"); return; }
+    form.append("file", f);
+  } else {
+    form.append("text", $("text").value);
+    if (textSourceName && $("text").value.trim()) form.append("source_name", textSourceName);
+    if (kind === "script") form.append("script_mode", readMode());
+  }
+  $("create-btn").disabled = true;
+  try {
+    const { id } = await api("/api/projects", { method: "POST", body: form });
+    resetInputForm();  // 作った内容は動画に残るので、入力欄は空にしておく（次の「新しく作る」で確認を出さない）
+    leaveProject();
+    history.replaceState(null, "", `#${id}`);
+    await openProject(id);
+  } catch (e) { setError("input-error", e.message); }
+  finally { $("create-btn").disabled = false; }
+}
+
+function escapeHtml(s) { return (s || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+
+function sceneLabel(p, s) {
+  if (s.source === "cover") return `<span class="badge cover">表紙</span>`;
+  if (s.source === "ending") return `<span class="badge cover">エンディング</span>`;
+  if (s.source === "toc") return `<span class="badge cover">目次</span>`;
+  if (s.source === "chapter") return `<span class="badge cover">第${(s.chapter || 0) + 1}章の始め</span>`;
+  if (s.source === "image") return `<span class="badge">挿入した画像</span>`;
+  if (s.source === "video") return `<span class="badge video">挿入した動画（${(s.media_duration_sec || 0).toFixed(1)} 秒${s.media_has_audio ? "" : "・音声なし"}）</span>`;
+  return s.page ? `<span class="hint">${s.page} ページ目</span>` : "";
+}
+
+// アナウンス原稿を1文ずつ空白行で区切った字幕表示用原稿（サーバーの split_sentences と同じ区切り方）
+const SENTENCE_END = /(?<=[。！？!?])(?![。！？!?」』）)])|(?<=[」』）)])(?<=[。！？!?][」』）)])/;
+function defaultSubtitle(narration) {
+  return (narration || "").split(/\r?\n/).flatMap(line => line.split(SENTENCE_END)).map(s => s.trim()).filter(Boolean).join("\n\n");
+}
+// 字幕表示用原稿から連動するアナウンス原稿を作る（サーバーの narration_from_subtitle と同じ規則:
+// 空白行で区切ったまとまりは改行 1 つでつなぎ、まとまりの中の改行は取って続ける。英数字・英文の句読点の後に英数字が
+// 続くときだけ半角空白を入れる）
+function narrationFromSubtitle(subtitle) {
+  const blocks = [];
+  let out = "";
+  for (const line of (subtitle || "").split(/\r\n|\r|\n/)) {
+    const piece = line.trim();
+    if (!piece) { if (out) { blocks.push(out); out = ""; } continue; }
+    if (out && /[0-9A-Za-z.,!?;:]$/.test(out) && /^[0-9A-Za-z]/.test(piece)) out += " ";
+    out += piece;
+  }
+  if (out) blocks.push(out);
+  return blocks.join("\n");
+}
+// 字幕欄の data-auto="1" = アナウンス原稿から 1 文ずつ自動作成（古いデータ・AI が作った原稿）。
+// アナウンス原稿欄の data-linked="1" = 字幕表示用原稿から作る（連動中）
+function updateSubState(el) {
+  const sub = el.querySelector("textarea.subtitle"), nar = el.querySelector("textarea.narration");
+  el.querySelector(".sub-state").textContent = sub.dataset.auto === "1" ? "（アナウンス原稿から1文ずつ自動作成中。どちらかを直すと、字幕は今の表示のまま個別になります）" : "";
+  el.querySelector(".nar-state").textContent = nar.dataset.linked === "1" ? "（字幕表示用原稿と連動中）" : "（個別に編集中）";
+}
+
+function insertRow(pos) {
+  return `<div class="insert-row"><button type="button" data-insert="${pos}">＋ ここに画像・動画を挿入</button></div>`;
+}
+
+function renderScenes(p) {
+  const stamp = Date.now();
+  const rows = [insertRow(0)];
+  for (const s of p.scenes) {
+    const showCard = p.input.kind !== "pdf" && s.source === "generated";
+    const coverFields = s.source === "cover" ? `
+          <label>タイトル <span class="hint">（Enter で好きな位置に改行できます。3 行まで）</span></label><textarea class="card-title cover-text" rows="2">${escapeHtml(s.card ? s.card.title : "")}</textarea>
+          <label>サブタイトル <span class="hint">（改行できます。3 行まで）</span></label><textarea class="cover-subtitle cover-text" rows="2">${escapeHtml(s.card && s.card.bullets.length ? s.card.bullets[0] : "")}</textarea>
+          <label>イラスト画像 <span class="hint">（任意。自分で用意した画像を表紙の右側に表示します。文字は左に寄ります）</span></label>
+          <div class="file-row"><button type="button" class="secondary illust-pick">${s.illustration_file ? "画像を選び直す…" : "画像を選ぶ…"}</button>${s.illustration_file ? `<button type="button" class="danger illust-del">イラストを外す</button>` : ""}</div>`
+      : s.source === "ending" ? `
+          <label>エンディングの文（画面に出す） <span class="hint">（Enter で改行できます。3 行まで）</span></label><textarea class="card-title cover-text ending-text" rows="2">${escapeHtml(s.card ? s.card.title : "")}</textarea>`
+      : (s.source === "toc" || s.source === "chapter") ? `
+          <label>章の名前（1 行に 1 つ） <span class="hint">（直すと、すべての目次の画像が変わります。章の数は変えられません。直していない読み上げる文は、新しい名前に合わせて変わります）</span></label><textarea class="chapters-input cover-text" rows="${Math.min(8, Math.max(2, (s.chapters || []).length))}">${escapeHtml((s.chapters || []).join("\n"))}</textarea>` : "";
+    const visual = s.source === "video"
+      ? `<video controls preload="metadata" poster="/api/projects/${p.id}/scenes/${s.index}/image?t=${stamp}" src="/api/projects/${p.id}/scenes/${s.index}/media?t=${stamp}"></video>`
+      : `<img src="/api/projects/${p.id}/scenes/${s.index}/image?t=${stamp}" alt="シーン${s.index + 1}">`;
+    const silent = s.source === "video"
+      ? `<div class="silent-row">原稿が空のときは、元の動画の音声のまま動画の長さだけ流れます。原稿があるときは元の音声を消してナレーションを流します。</div>`
+      : `<div class="silent-row">原稿が空のとき <input type="number" class="silent-sec" min="1" max="60" step="0.5" value="${s.silent_sec}"> 秒映す</div>`;
+    // ナレーションの前後の間（空欄は設定の既定。原稿が空のシーンには使わない）
+    const gapValue = v => (v === null || v === undefined ? "" : v);
+    const gaps = `<div class="silent-row gap-row">ナレーションの前
+        <input type="number" class="lead-sec" min="0" max="10" step="0.1" value="${gapValue(s.lead_sec)}" placeholder="${p.scene_lead_default}" aria-label="ナレーションの前の間（秒）"> 秒・読み終わった後
+        <input type="number" class="tail-sec" min="0" max="10" step="0.1" value="${gapValue(s.tail_sec)}" placeholder="${p.scene_tail_default}" aria-label="読み終わった後の間（秒）"> 秒
+        <span class="hint">（空欄は設定の既定）</span></div>`;
+    rows.push(`
+    <div class="scene" data-index="${s.index}" data-source="${s.source}" data-media-sec="${s.media_duration_sec || 0}">
+      <div>
+        <div class="head"><span class="drag-handle" draggable="true" title="つかんで動かすと、シーンの順番を入れ替えられます" aria-label="シーン${s.index + 1}をドラッグして並べ替え">⠿</span><input type="checkbox" class="select-scene" aria-label="シーン${s.index + 1}を選択"> シーン ${s.index + 1} ${sceneLabel(p, s)}${s.is_copy ? ` <span class="hint">（複製）</span>` : ""}<button type="button" class="secondary dup-scene" title="このシーンの直後に同じシーンを追加します">複製</button></div>
+        ${visual}
+      </div>
+      <div>
+        ${coverFields}${showCard ? `
+          <label>見出し</label><input type="text" class="card-title" value="${escapeHtml(s.card ? s.card.title : "")}">
+          <label>箇条書き（1行に1つ・最大3つ）</label><textarea class="card-bullets" style="min-height:70px">${escapeHtml(s.card ? s.card.bullets.join("\n") : "")}</textarea>` : ""}
+        <label>字幕表示用原稿 <span class="sub-state hint"></span></label>
+        <textarea class="subtitle" data-auto="${s.subtitle === null || s.subtitle === undefined ? "1" : "0"}" placeholder="空欄にすると、このシーンには字幕を出しません">${escapeHtml(s.subtitle === null || s.subtitle === undefined ? defaultSubtitle(s.narration) : s.subtitle)}</textarea>
+        <div class="meta">空白行で区切ったまとまりを1回に表示します。改行はそのまま字幕の改行になり、改行のない文は設定の「1行の文字数」で折り返します。</div>
+        <label>アナウンス原稿（読み上げ） <span class="nar-state hint"></span></label>
+        <textarea class="narration" data-linked="${s.narration_linked && s.subtitle !== null && s.subtitle !== undefined ? "1" : "0"}" placeholder="${s.source === "generated" ? "" : "読み上げる原稿（空欄でもかまいません）"}">${escapeHtml(s.narration)}</textarea>
+        <div class="meta"><span class="chars">${s.narration.length}</span> 字
+          <button type="button" class="secondary copy-narr" style="font-size:12px;padding:2px 10px" title="字幕の空白行・改行を取って続けた文章をアナウンス原稿にし、以後は字幕に連動させます">字幕表示用原稿からコピー</button></div>
+        ${gaps}
+        ${silent}
+      </div>
+    </div>`);
+    rows.push(insertRow(s.index + 1));
+  }
+  $("scene-list").innerHTML = rows.join("");
+  for (const el of $("scene-list").querySelectorAll(".scene")) {
+    const narration = el.querySelector("textarea.narration");
+    const subtitle = el.querySelector("textarea.subtitle");
+    updateSubState(el);
+    narration.addEventListener("input", () => {
+      el.querySelector(".chars").textContent = narration.value.length;
+      updateTotal();
+      // アナウンス原稿を直すと連動が外れる。字幕には反映しない（自動作成中の字幕は、今の表示のまま個別の字幕にする）
+      narration.dataset.linked = "0";
+      subtitle.dataset.auto = "0";
+      updateSubState(el);
+      refreshTtsPlanSoon();
+    });
+    subtitle.addEventListener("input", () => {
+      subtitle.dataset.auto = "0";
+      // 連動中は、字幕に合わせてアナウンス原稿も変える（保存時にサーバーも同じ規則で作り直す）
+      if (narration.dataset.linked === "1") {
+        narration.value = narrationFromSubtitle(subtitle.value);
+        el.querySelector(".chars").textContent = narration.value.length;
+        updateTotal();
+        refreshTtsPlanSoon();
+      }
+      updateSubState(el);
+    });
+    el.querySelector(".copy-narr").addEventListener("click", () => {
+      subtitle.dataset.auto = "0";  // 自動作成中の字幕は、今の表示のまま個別の字幕になる
+      narration.value = narrationFromSubtitle(subtitle.value);
+      narration.dataset.linked = "1";
+      el.querySelector(".chars").textContent = narration.value.length;
+      updateTotal();
+      updateSubState(el);
+      refreshTtsPlanSoon();
+    });
+  }
+  for (const cb of $("scene-list").querySelectorAll(".select-scene")) {
+    cb.addEventListener("change", () => { cb.closest(".scene").classList.toggle("selected", cb.checked); updateDeleteButton(); });
+  }
+  for (const btn of $("scene-list").querySelectorAll("[data-insert]")) {
+    btn.addEventListener("click", () => { insertPosition = Number(btn.dataset.insert); $("insert-file").value = ""; $("insert-file").click(); });
+  }
+  for (const el of $("scene-list").querySelectorAll(".scene")) {
+    const index = Number(el.dataset.index);
+    const pick = el.querySelector(".illust-pick");
+    if (pick) pick.addEventListener("click", () => { illustrationIndex = index; $("illust-file").value = ""; $("illust-file").click(); });
+    const del = el.querySelector(".illust-del");
+    if (del) del.addEventListener("click", () => removeIllustration(index));
+  }
+  for (const btn of $("scene-list").querySelectorAll(".dup-scene")) {
+    btn.addEventListener("click", () => duplicateScene(Number(btn.closest(".scene").dataset.index)));
+  }
+  setupSceneDrag();
+  for (const input of $("scene-list").querySelectorAll(".silent-sec, .lead-sec, .tail-sec")) input.addEventListener("input", updateTotal);
+  const verbatim = p.input.kind === "script" && p.input.script_mode === "verbatim";
+  const auto = p.input.target_minutes === null || p.input.target_minutes === undefined;
+  $("regen-auto").checked = auto;
+  $("regen-minutes").value = auto ? 3 : p.input.target_minutes;
+  $("regen-btn").disabled = verbatim;
+  $("regen-auto").disabled = verbatim;
+  $("regen-minutes").disabled = verbatim || auto;
+  $("regen-hint").textContent = verbatim ? "台本（そのまま読む）は原稿が変わらないため、作り直せません。" : "";
+  const t = p.timings || {};
+  $("script-time").textContent = (t.script_started_at && t.script_finished_at)
+    ? `原稿作成にかかった時間: ${formatTook(t.script_finished_at - t.script_started_at)}` : "";
+  updateDeleteButton();
+  updateTotal();
+  fillScriptVoice(p);
+  $("script-warning").textContent = p.warning || "";
+  $("script-warning").classList.toggle("hidden", !p.warning);
+  resetFind();
+  $("tts-plan").textContent = "";
+  refreshTtsPlan();
+}
+
+// ---- 検索と置換（開いている動画の原稿だけが対象。表紙・カードの見出しは対象外）----
+// 対象の欄: アナウンス原稿 = textarea.narration、字幕表示用原稿 = textarea.subtitle（空の欄＝字幕なしは一致しない）
+let findPos = null;  // { ta, start } 直前に選んだ一致
+let undoSnapshot = null;
+function findTarget() { return document.querySelector("input[name=find-target]:checked").value; }
+function findFields() { return [...$("scene-list").querySelectorAll(findTarget() === "narration" ? "textarea.narration" : "textarea.subtitle")]; }
+function findRegex(query) {
+  // 検索語は文字そのまま（正規表現の記号はエスケープ）。区別しないときは i フラグで、元の文字列のまま位置を求める
+  return new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $("find-case").checked ? "gu" : "giu");
+}
+function norm(s) { return $("find-case").checked ? s : s.toLowerCase(); }
+function matchesIn(value, query) {
+  const out = [];
+  if (!query) return out;
+  for (const m of value.matchAll(findRegex(query))) out.push(m.index);
+  return out;
+}
+function allMatches() {
+  const query = $("find-text").value;
+  return findFields().flatMap(ta => matchesIn(ta.value, query).map(start => ({ ta, start })));
+}
+function updateFindCount(list = allMatches()) {
+  const query = $("find-text").value;
+  for (const id of ["find-prev", "find-next", "replace-one", "replace-all"]) $(id).disabled = !query;
+  if (!query) { $("find-count").textContent = ""; return; }
+  const k = findPos ? list.findIndex(m => m.ta === findPos.ta && m.start === findPos.start) : -1;
+  $("find-count").textContent = list.length ? `${k >= 0 ? k + 1 : "-"} / ${list.length} 件` : "0 件";
+}
+// バーの高さを CSS 変数に入れる（折りたたみ・幅の変化にも追従）。見つけた行をバーの下に出すために使う
+const findBarObserver = new ResizeObserver(() => {
+  document.documentElement.style.setProperty("--find-bar-h", `${$("find-bar").offsetHeight}px`);
+});
+findBarObserver.observe($("find-bar"));
+function setFindCollapsed(collapsed) {
+  $("find-bar").classList.toggle("collapsed", collapsed);
+  $("find-toggle").textContent = collapsed ? "広げる" : "折りたたむ";
+  $("find-toggle").setAttribute("aria-expanded", String(!collapsed));
+}
+$("find-toggle").addEventListener("click", () => setFindCollapsed(!$("find-bar").classList.contains("collapsed")));
+// 狭い画面では固定したバーが画面の半分近くを占めるので、最初は折りたたんでおく
+if (window.matchMedia("(max-width: 760px)").matches) setFindCollapsed(true);
+
+function resetFind() {
+  findPos = null;
+  undoSnapshot = null;
+  $("replace-undo").disabled = true;
+  $("find-note").textContent = "";
+  updateFindCount();
+}
+function selectMatch(m) {
+  findPos = m;
+  const len = $("find-text").value.length;
+  m.ta.scrollIntoView({ block: "center", behavior: "smooth" });
+  m.ta.focus({ preventScroll: true });
+  m.ta.setSelectionRange(m.start, m.start + len);
+}
+// 今の一致（findPos）、なければ欄の中のカーソルの位置から、次（前）の一致を選ぶ
+function findStep(dir) {
+  const list = allMatches();
+  if (!list.length) { findPos = null; updateFindCount(list); $("find-note").textContent = "見つかりませんでした"; return; }
+  $("find-note").textContent = "";
+  const fields = findFields();
+  const order = m => fields.indexOf(m.ta) * 1e7 + m.start;
+  let ref = findPos && fields.includes(findPos.ta) ? order(findPos) : (dir > 0 ? -1 : Infinity);
+  let next = dir > 0 ? list.find(m => order(m) > ref) : [...list].reverse().find(m => order(m) < ref);
+  if (!next) next = dir > 0 ? list[0] : list[list.length - 1];  // 最後まで行ったら最初に戻る
+  selectMatch(next);
+  updateFindCount(list);
+}
+function takeSnapshot() {
+  undoSnapshot = [...$("scene-list").querySelectorAll(".scene")].map(el => {
+    const n = el.querySelector("textarea.narration"), s = el.querySelector("textarea.subtitle");
+    return { n, s, narration: n.value, subtitle: s.value, linked: n.dataset.linked, auto: s.dataset.auto };
+  });
+  $("replace-undo").disabled = false;
+}
+function afterSceneTextChange(el) {
+  el.querySelector(".chars").textContent = el.querySelector("textarea.narration").value.length;
+  updateSubState(el);
+}
+// 1つの欄を置き換える。positions は置き換える位置（matchesIn の結果の一部）
+function replaceIn(ta, positions) {
+  const len = $("find-text").value.length, rep = $("replace-text").value;
+  const el = ta.closest(".scene");
+  const sub = el.querySelector("textarea.subtitle");
+  const nar = el.querySelector("textarea.narration");
+  if (findTarget() === "narration") {
+    // 自動作成中の字幕は、置換前の文を残して個別の字幕にする（読みだけを変える）
+    if (sub.dataset.auto === "1") { sub.value = defaultSubtitle(ta.value); sub.dataset.auto = "0"; }
+  } else {
+    // 連動中のアナウンス原稿は、置換前の文のまま残して「個別に編集中」にする（見た目の字幕だけを変える）
+    sub.dataset.auto = "0";
+  }
+  nar.dataset.linked = "0";
+  let out = "", last = 0;
+  for (const p of positions) { out += ta.value.slice(last, p) + rep; last = p + len; }
+  ta.value = out + ta.value.slice(last);
+  afterSceneTextChange(el);
+}
+function finishReplace() {
+  updateTotal();
+  refreshTtsPlanSoon();
+}
+function replaceOne() {
+  const len = $("find-text").value.length;
+  const selected = findPos && findPos.ta.selectionStart === findPos.start && findPos.ta.selectionEnd === findPos.start + len
+    && norm(findPos.ta.value.slice(findPos.start, findPos.start + len)) === norm($("find-text").value);
+  if (!selected) { findStep(1); return; }
+  takeSnapshot();
+  const { ta, start } = findPos;
+  replaceIn(ta, [start]);
+  // 置き換えた文字の後ろから次を探す
+  findPos = { ta, start: start + $("replace-text").value.length - 1 };
+  const list = allMatches();
+  const fields = findFields();
+  const order = m => fields.indexOf(m.ta) * 1e7 + m.start;
+  const next = list.find(m => order(m) > order(findPos)) || list[0];
+  if (next) selectMatch(next); else findPos = null;
+  updateFindCount(list);
+  $("find-note").textContent = "1 件を置換しました";
+  finishReplace();
+}
+function replaceAll() {
+  const list = allMatches();
+  if (!list.length) { $("find-note").textContent = "見つかりませんでした"; updateFindCount(list); return; }
+  const target = findTarget() === "narration" ? "アナウンス原稿" : "字幕表示用原稿";
+  const rep = $("replace-text").value;
+  const what = rep ? `「${$("find-text").value}」を「${rep}」に` : `「${$("find-text").value}」を削除（置き換える文字が空欄です）して`;
+  if (!confirm(`${target}の ${list.length} 件の${what}置換します。よろしいですか？（直後なら「元に戻す」で戻せます）`)) return;
+  takeSnapshot();
+  const byField = new Map();
+  for (const m of list) { if (!byField.has(m.ta)) byField.set(m.ta, []); byField.get(m.ta).push(m.start); }
+  for (const [ta, positions] of byField) replaceIn(ta, positions);
+  findPos = null;
+  updateFindCount();
+  $("find-note").textContent = `${list.length} 件を置換しました。「保存」または「動画を生成」で反映します`;
+  finishReplace();
+}
+function undoReplace() {
+  if (!undoSnapshot) return;
+  for (const s of undoSnapshot) {
+    s.n.value = s.narration;
+    s.s.value = s.subtitle;
+    s.n.dataset.linked = s.linked;
+    s.s.dataset.auto = s.auto;
+    afterSceneTextChange(s.n.closest(".scene"));
+  }
+  undoSnapshot = null;
+  $("replace-undo").disabled = true;
+  findPos = null;
+  updateFindCount();
+  $("find-note").textContent = "置換を元に戻しました";
+  finishReplace();
+}
+
+function selectedIndices() {
+  return [...$("scene-list").querySelectorAll(".scene")].filter(el => el.querySelector(".select-scene").checked).map(el => Number(el.dataset.index));
+}
+
+function updateDeleteButton() {
+  const n = selectedIndices().length;
+  $("delete-btn").disabled = n === 0;
+  $("delete-btn").textContent = n ? `選択したシーンを削除（${n} 件）` : "選択したシーンを削除";
+}
+
+let insertPosition = null;
+
+async function insertScene(file) {
+  setError("script-error", "");
+  try {
+    await saveScenes();  // 入力中の原稿を失わないように先に保存する
+    const form = new FormData();
+    form.append("position", String(insertPosition));
+    form.append("file", file);
+    form.append("narration", "");
+    form.append("silent_sec", "3");
+    showBusy(`「${file.name}」を挿入しています…`);
+    current = await api(`/api/projects/${current.id}/scenes/insert`, { method: "POST", body: form });
+    showProject(current);
+  } catch (e) { showProject(current); setError("script-error", e.message); }
+}
+
+// 複製・並べ替えは、入力中の原稿を先に保存してからサーバーに頼む（挿入・削除と同じ）
+async function sceneEdit(path, payload) {
+  setError("script-error", "");
+  try {
+    await saveScenes();
+    current = await api(`/api/projects/${current.id}/scenes/${path}`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
+    });
+    renderScenes(current);
+  } catch (e) { setError("script-error", e.message); }
+}
+// 表紙のイラスト（自分の画像。AI では作らない）。入力中の原稿を先に保存してから送る
+async function illustrationEdit(index, send) {
+  setError("script-error", "");
+  try {
+    await saveScenes();
+    current = await send();
+    showProject(current);
+  } catch (e) { setError("script-error", e.message); }
+}
+function setIllustration(index, file) {
+  const form = new FormData();
+  form.append("file", file);
+  return illustrationEdit(index, () => api(`/api/projects/${current.id}/scenes/${index}/illustration`, { method: "POST", body: form }));
+}
+function removeIllustration(index) {
+  return illustrationEdit(index, () => api(`/api/projects/${current.id}/scenes/${index}/illustration`, { method: "DELETE" }));
+}
+function duplicateScene(index) { return sceneEdit("duplicate", { index }); }
+function moveScene(index, to) { return sceneEdit("move", { index, to }); }
+
+// ドラッグ＆ドロップでの並べ替え。取っ手（⠿）をつかみ、シーンの上半分・下半分に落として前後を決める
+let dragIndex = null;
+function dropTarget(el, event) {
+  const rect = el.getBoundingClientRect();
+  const after = event.clientY > rect.top + rect.height / 2;
+  const slot = Number(el.dataset.index) + (after ? 1 : 0);  // 取り出す前の「間」の番号
+  return { after, to: slot > dragIndex ? slot - 1 : slot };  // 取り出した後の番号
+}
+function clearDropMarks() {
+  for (const el of $("scene-list").querySelectorAll(".drop-before, .drop-after, .dragging")) el.classList.remove("drop-before", "drop-after", "dragging");
+}
+function setupSceneDrag() {
+  const list = $("scene-list");
+  for (const handle of list.querySelectorAll(".drag-handle")) {
+    handle.addEventListener("dragstart", e => {
+      const scene = handle.closest(".scene");
+      dragIndex = Number(scene.dataset.index);
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData("text/plain", String(dragIndex));
+      e.dataTransfer.setDragImage(scene, 20, 20);
+      scene.classList.add("dragging");
+    });
+    handle.addEventListener("dragend", () => { dragIndex = null; clearDropMarks(); });
+  }
+  for (const scene of list.querySelectorAll(".scene")) {
+    scene.addEventListener("dragover", e => {
+      if (dragIndex === null) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "move";
+      const { after } = dropTarget(scene, e);
+      scene.classList.toggle("drop-after", after);
+      scene.classList.toggle("drop-before", !after);
+    });
+    scene.addEventListener("dragleave", () => scene.classList.remove("drop-before", "drop-after"));
+    scene.addEventListener("drop", e => {
+      if (dragIndex === null) return;
+      e.preventDefault();
+      const from = dragIndex;
+      const { to } = dropTarget(scene, e);
+      dragIndex = null;
+      clearDropMarks();
+      if (to !== from) moveScene(from, to);
+    });
+  }
+}
+
+async function deleteSelected() {
+  const indices = selectedIndices();
+  if (!indices.length) return;
+  if (!confirm(`選択した ${indices.length} 件のシーンを削除します。元に戻せません。よろしいですか？`)) return;
+  setError("script-error", "");
+  try {
+    await saveScenes();
+    current = await api(`/api/projects/${current.id}/scenes/delete`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ indices }),
+    });
+    renderScenes(current);
+  } catch (e) { setError("script-error", e.message); }
+}
+
+async function regenerate() {
+  const auto = $("regen-auto").checked;
+  const minutes = Number($("regen-minutes").value);
+  if (!auto && !(Number.isInteger(minutes) && minutes >= 1 && minutes <= 10)) { setError("script-error", "目標の尺は 1〜10 分で指定してください。"); return; }
+  const label = auto ? `おまかせ（資料に必要な長さ・${autoLabel()}）` : `目標 ${minutes} 分`;
+  if (!confirm(`${label}で原稿を作り直します。元の資料から作ったシーンの原稿（手直しした内容を含む）は上書きされます。挿入した画像・動画のシーンと、削除したページはそのままです。よろしいですか？`)) return;
+  setError("script-error", "");
+  try {
+    await saveScenes();  // 挿入シーンの原稿や秒数を残すため
+    await api(`/api/projects/${current.id}/script`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ target_minutes: auto ? "auto" : minutes }),
+    });
+    await openProject(current.id);
+  } catch (e) { setError("script-error", e.message); }
+}
+
+// ---- 中止（原稿作成・動画生成）----
+let cancellingId = null;  // 中止を頼んだ動画の ID（止まるまで「中止しています…」と出す）
+let cancellingKind = null;  // 中止したジョブ（"rendering" / "scripting"）。止まった後の知らせに使う
+function showCancel(p) {
+  $("cancel-row").classList.remove("hidden");
+  const waiting = cancellingId === p.id;
+  $("cancel-btn").disabled = waiting;
+  $("cancel-msg").textContent = waiting
+    ? "中止しています…（AI の応答・音声の作成を待っています。数秒〜1分ほどかかることがあります）"
+    : "";
+}
+$("cancel-btn").addEventListener("click", async () => {
+  if (!current) return;
+  const what = current.status === "rendering" ? "動画生成" : "原稿作成";
+  const after = current.status === "rendering"
+    ? "原稿の確認画面に戻ります。作った音声は次の動画生成で使います。"
+    : (current.scenes && current.scenes.length ? "前の原稿に戻ります。" : "この動画は「中止」として残り、あとでやり直せます。");
+  if (!confirm(`${what}を中止しますか？\n${after}`)) return;
+  try {
+    await api(`/api/projects/${current.id}/cancel`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+    cancellingId = current.id;
+    cancellingKind = current.status;
+    showCancel(current);
+  } catch (e) { $("cancel-msg").textContent = e.message; }
+});
+
+function showBusy(message) {
+  show("view-progress");
+  $("cancel-row").classList.add("hidden");  // 画面側の短い処理（保存など）は中止できない
+  $("progress-title").textContent = "処理中";
+  $("progress-step").textContent = message;
+  stopElapsed();
+  startWorking(`busy:${message}`);
+}
+
+// 進み具合が分からない作業中は、経過時間に応じて左から右へバーを伸ばす（95% で止める）
+let workingKey = null, workingStart = 0, workingTimer = null;
+function startWorking(key) {
+  $("progress-bar").parentElement.classList.add("working");
+  if (key !== workingKey) { workingKey = key; workingStart = Date.now(); }
+  if (!workingTimer) {
+    const tick = () => {
+      const sec = (Date.now() - workingStart) / 1000;
+      $("progress-bar").style.width = `${(3 + 92 * (1 - Math.exp(-sec / 20))).toFixed(1)}%`;
+    };
+    tick();
+    workingTimer = setInterval(tick, 200);
+  }
+}
+function setProgress(percent) {
+  if (workingTimer) { clearInterval(workingTimer); workingTimer = null; }
+  workingKey = null;
+  $("progress-bar").parentElement.classList.add("working");
+  $("progress-bar").style.width = `${Math.max(3, Math.min(100, Math.round(percent)))}%`;
+}
+// 原稿作成・動画生成の経過時間（ジョブの開始時刻 job_started_at から数える）
+let elapsedStart = null, elapsedTimer = null;
+function formatElapsed(sec) {
+  sec = Math.max(0, Math.floor(sec));
+  const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
+  return (h ? `${h}時間` : "") + `${m}分${String(s).padStart(2, "0")}秒`;
+}
+function startElapsed(startedAt) {
+  elapsedStart = startedAt;
+  const tick = () => { $("progress-elapsed").textContent = elapsedStart ? `経過 ${formatElapsed(Date.now() / 1000 - elapsedStart)}` : ""; };
+  tick();
+  if (!elapsedTimer) elapsedTimer = setInterval(tick, 1000);
+}
+function stopElapsed() {
+  if (elapsedTimer) { clearInterval(elapsedTimer); elapsedTimer = null; }
+  elapsedStart = null;
+  $("progress-elapsed").textContent = "";
+}
+
+function stopWorking() {
+  if (workingTimer) { clearInterval(workingTimer); workingTimer = null; }
+  workingKey = null;
+  $("progress-bar").parentElement.classList.remove("working");
+}
+
+// かかった時間（サーバーの format_elapsed と同じ書式: 1分23秒・45秒・1時間2分3秒）
+function formatTook(sec) {
+  sec = Math.max(0, Math.round(sec));
+  const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
+  if (h) return `${h}時間${m}分${s}秒`;
+  return m ? `${m}分${s}秒` : `${s}秒`;
+}
+// シーンの前後の間（秒）。空欄・範囲外は設定の既定
+function gapSec(el, cls, fallback) {
+  const input = el.querySelector(cls);
+  const v = input ? input.value.trim() : "";
+  return v !== "" && Number(v) >= 0 && Number(v) <= 10 ? Number(v) : Number(fallback);
+}
+// 動画の長さの見込み（サーバーの estimate_duration_sec と同じ計算: 設定の字数/分＋前後の間＋無音・挿入動画の長さ）
+function estimateSeconds() {
+  let total = 0;
+  for (const el of $("scene-list").querySelectorAll(".scene")) {
+    const chars = el.querySelector("textarea.narration").value.trim().length;
+    const pads = current ? gapSec(el, ".lead-sec", current.scene_lead_default) + gapSec(el, ".tail-sec", current.scene_tail_default) : 1;
+    const speech = chars ? chars / charsPerMinute * 60 + pads : 0;
+    if (el.dataset.source === "video") total += Math.max(speech, Number(el.dataset.mediaSec) || 0);
+    else if (chars) total += speech;
+    else { const silent = el.querySelector(".silent-sec"); total += silent && Number(silent.value) > 0 ? Number(silent.value) : 3; }
+  }
+  return total;
+}
+function formatEstimate(sec) {
+  sec = Math.max(0, Math.round(sec));
+  const m = Math.floor(sec / 60), s = sec % 60;
+  return m ? `約 ${m} 分 ${s} 秒` : `約 ${s} 秒`;
+}
+
+function updateTotal() {
+  const total = [...$("scene-list").querySelectorAll("textarea.narration")].reduce((n, t) => n + t.value.length, 0);
+  const minutes = current ? current.input.target_minutes : null;
+  const goal = minutes === null || minutes === undefined ? `目標 おまかせ・最大 約 ${(autoMaxMinutes * charsPerMinute).toLocaleString()} 字` : `目標 約 ${(minutes * charsPerMinute).toLocaleString()} 字`;
+  $("total-chars").textContent = `合計 ${total.toLocaleString()} 字（${goal}）`;
+  const scenes = $("scene-list").querySelectorAll(".scene").length;
+  $("script-estimate").textContent = `この原稿で${formatEstimate(estimateSeconds())}・${scenes} シーンの動画になります（目安）`;
+}
+
+// ---- 作り直す音声の見込み（保存前の原稿・声・速さで数える。アナウンス原稿が同じ文は前回の音声を使う）----
+let ttsPlanSeq = 0;
+async function refreshTtsPlan() {
+  if (!current || $("view-script").classList.contains("hidden")) return;
+  const seq = ++ttsPlanSeq;
+  const scenes = [...$("scene-list").querySelectorAll(".scene")].map(el => ({ index: Number(el.dataset.index), narration: el.querySelector("textarea.narration").value }));
+  try {
+    const plan = await api(`/api/projects/${current.id}/tts-plan`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ scenes, voice: $("script-voice").value || null, speed: $("script-speed").value || null }),
+    });
+    if (seq !== ttsPlanSeq) return;
+    let text = "";
+    if (plan.synth && plan.reused) text = `音声を作り直すシーン: ${plan.scenes.join(", ")}（${plan.synth} 文）／ 前回の音声を使う: ${plan.reused} 文`;
+    else if (plan.synth) text = `音声: すべて新しく作ります（${plan.synth} 文）`;
+    else if (plan.reused) text = `音声: すべて前回の音声を使います（${plan.reused} 文。作り直しはありません）`;
+    $("tts-plan").textContent = text;
+  } catch (_) { if (seq === ttsPlanSeq) $("tts-plan").textContent = ""; }
+}
+const refreshTtsPlanSoon = debounce(refreshTtsPlan, 600);
+
+function collectScenes() {
+  return [...$("scene-list").querySelectorAll(".scene")].map(el => {
+    const sub = el.querySelector("textarea.subtitle");
+    // 字幕が自動作成中は null（サーバーはアナウンス原稿から1文ずつの字幕を作る）。個別に編集したときは文字列を送る。
+    // アナウンス原稿が連動中のときは、サーバーが字幕から作り直す（narration は参考）
+    const nar = el.querySelector("textarea.narration");
+    const scene = { index: Number(el.dataset.index), narration: nar.value, subtitle: sub.dataset.auto === "1" ? null : sub.value, narration_linked: nar.dataset.linked === "1" };
+    const silent = el.querySelector(".silent-sec");
+    // 空欄や範囲外のときは送らず、サーバー側の値（前回の値）を使う
+    if (silent && silent.value !== "" && Number(silent.value) >= 1 && Number(silent.value) <= 60) scene.silent_sec = Number(silent.value);
+    // 前後の間: 空欄は null（設定の既定）。範囲外はそのまま送り、サーバーの検査で知らせる
+    for (const [cls, key] of [[".lead-sec", "lead_sec"], [".tail-sec", "tail_sec"]]) {
+      const input = el.querySelector(cls);
+      if (input) scene[key] = input.value.trim() === "" ? null : Number(input.value);
+    }
+    const chapters = el.querySelector(".chapters-input");
+    // 章の名前は 1 行に 1 つ（行を足し引きして数が変わるとサーバーが断る）
+    if (chapters) scene.chapters = chapters.value.split("\n").map(c => c.trim());
+    const title = el.querySelector(".card-title");
+    const coverSub = el.querySelector(".cover-subtitle");
+    if (title && el.dataset.source === "ending") scene.card = { title: title.value, bullets: [] };
+    else if (title && coverSub) scene.card = { title: title.value, bullets: coverSub.value.trim() ? [coverSub.value.trim()] : [] };
+    else if (title) scene.card = { title: title.value, bullets: el.querySelector(".card-bullets").value.split("\n").map(s => s.trim()).filter(Boolean).slice(0, 3) };
+    return scene;
+  });
+}
+
+async function saveScenes() {
+  setError("script-error", "");
+  const p = await api(`/api/projects/${current.id}/scenes`, {
+    method: "PUT", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ scenes: collectScenes(), voice: $("script-voice").value || null, speed: $("script-speed").value || null, bgm: $("script-bgm-check").checked }),
+  });
+  current = p;
+  return p;
+}
+
+async function startRender() {
+  $("render-btn").disabled = true;
+  try {
+    await saveScenes();
+    await api(`/api/projects/${current.id}/render`, { method: "POST" });
+    await openProject(current.id);
+  } catch (e) { setError("script-error", e.message); }
+  finally { $("render-btn").disabled = false; }
+}
+
+function showProject(p) {
+  current = p;
+  if (p.status === "scripting" || p.status === "rendering" || p.status === "created") {
+    show("view-progress");
+    $("progress-title").textContent = p.status === "rendering" ? "動画を生成しています" : "原稿を作成しています";
+    const pr = p.progress;
+    // 音声は、作り直す文の数だけを数える（前回の音声を使う文は数えない）
+    const audio = p.status === "rendering" && pr && pr.step.includes("作り直し");
+    let stepText = "準備しています";
+    if (pr) stepText = audio ? (pr.total ? `${pr.step}　${pr.done}/${pr.total} 文` : pr.step) : (pr.total > 1 ? `${pr.step}（${pr.done}/${pr.total}）` : pr.step);
+    $("progress-step").textContent = stepText;
+    startElapsed(p.job_started_at);
+    if (pr && (pr.total > 1 || (audio && pr.total >= 1))) setProgress(pr.done / pr.total * 100);
+    else startWorking(`${p.id}:${p.status}:${pr ? pr.step : ""}`);
+    showCancel(p);
+    schedulePoll(p.id);
+    return;
+  }
+  stopPoll();
+  stopWorking();
+  stopElapsed();
+  const justCancelled = cancellingId === p.id;
+  const cancelledKind = cancellingKind;
+  cancellingId = null;
+  cancellingKind = null;
+  if (p.status === "failed") {
+    show("view-failed");
+    $("failed-title").textContent = p.cancelled ? "中止しました" : "処理に失敗しました";
+    $("failed-error").textContent = p.error || "原因不明のエラー";
+    const canRender = p.scenes.length > 0;
+    $("retry-render-btn").classList.toggle("hidden", !canRender);
+    // 次に押すボタンを強調する
+    $("retry-script-btn").classList.toggle("secondary", canRender);
+    if (canRender) { $("view-script").classList.remove("hidden"); renderScenes(p); }
+    return;
+  }
+  if (p.status === "script_ready") {
+    show("view-script");
+    renderScenes(p);
+    if (justCancelled) setError("script-error", cancelledKind === "rendering"
+      ? "動画生成を中止しました。作った音声は、次に動画を生成するときに使います。"
+      : "原稿作成を中止しました。原稿は前のままです。");
+    return;
+  }
+  if (p.status === "done") {
+    show("view-done");
+    setError("done-error", "");
+    const url = `/api/projects/${p.id}/video`;
+    $("result-video").src = `${url}?t=${Date.now()}`;
+    $("download-link").dataset.url = url;
+    $("done-file").textContent = p.output_file ? `保存フォルダーに「${p.output_file}」として保存しました。` : "";
+    const t = p.timings || {};
+    const parts = [];
+    if (t.render_started_at && t.render_finished_at) parts.push(`動画生成にかかった時間: ${formatTook(t.render_finished_at - t.render_started_at)}`);
+    if (t.script_started_at && t.script_finished_at) parts.push(`原稿作成にかかった時間: ${formatTook(t.script_finished_at - t.script_started_at)}`);
+    $("render-time").textContent = parts.join("　／　");
+    renderDoneScript(p);
+  }
+}
+
+// 台本の一覧に出すシーンの見出し
+function sceneHeading(s) {
+  if (s.source === "cover") return "表紙";
+  if (s.source === "ending") return "エンディング";
+  if (s.source === "toc") return "目次";
+  if (s.source === "chapter") { const n = (s.chapter || 0) + 1; return `第${n}章 ${(s.chapters || [])[n - 1] || ""}`.trim(); }
+  if (s.source === "image") return "挿入した画像";
+  if (s.source === "video") return "挿入した動画";
+  const title = ((s.card && s.card.title) || "").replace(/\s+/g, " ").trim();
+  return title || (s.page ? `${s.page} ページ目` : `シーン ${s.index + 1}`);
+}
+function formatClock(sec) {
+  const t = Math.floor(sec);
+  return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
+}
+// 完成した動画の台本の一覧。行を押すと、そのシーンの始めから動画を再生する
+function renderDoneScript(p) {
+  const starts = p.scene_starts;
+  $("done-script-area").classList.toggle("hidden", !starts);
+  if (!starts) { $("done-script").innerHTML = ""; return; }
+  $("done-script").innerHTML = p.scenes.map((s, i) => {
+    const text = (s.narration || "").replace(/\s+/g, " ").trim();
+    return `<button type="button" class="script-row" data-start="${starts[i]}" title="シーン ${s.index + 1} の始めから再生"><span class="t">${formatClock(starts[i])}</span><span class="n">${s.index + 1}</span><span class="h">${escapeHtml(sceneHeading(s))}</span><span class="x">${escapeHtml(text)}</span></button>`;
+  }).join("");
+}
+function seekResult(sec) {
+  const video = $("result-video");
+  const go = () => { video.currentTime = sec; video.play().catch(() => {}); };
+  if (video.readyState >= 1) go(); else video.addEventListener("loadedmetadata", go, { once: true });
+  video.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+$("done-script").addEventListener("click", e => {
+  const row = e.target.closest(".script-row");
+  if (row) seekResult(Number(row.dataset.start));
+});
+
+function schedulePoll(id) { stopPoll(); pollTimer = setTimeout(() => openProject(id), 2000); }
+function stopPoll() { if (pollTimer) clearTimeout(pollTimer); pollTimer = null; }
+
+async function openProject(id) {
+  try { showProject(await api(`/api/projects/${id}`)); }
+  catch (e) { stopPoll(); show("view-input"); setError("input-error", e.message); }
+}
+
+// 表示中のプロジェクトから離れる（ポーリング・経過時間の表示を止め、current を消す）。
+// current を残すと、同じ動画のタイトルを押してもハッシュの変化として扱われず、何も起きなくなるため
+function leaveProject() {
+  stopPoll();
+  stopWorking();
+  stopElapsed();
+  current = null;
+}
+
+// 一覧などからプロジェクトを開く（ハッシュは表示用に書き換えるだけで、hashchange には頼らない）
+function openFromList(id) {
+  if (!leaveSettingsOk()) return;
+  leaveProject();
+  history.replaceState(null, "", `#${id}`);
+  openProject(id);
+}
+
+// 「編集」: 原稿確認・編集画面を開く（完成済みでも開け、直して作り直せる）
+async function editProject(id) {
+  if (!leaveSettingsOk()) return;
+  leaveProject();
+  history.replaceState(null, "", `#${id}`);
+  try {
+    const p = await api(`/api/projects/${id}`);
+    if (["script_ready", "done", "failed"].includes(p.status) && p.scenes.length) {
+      current = p;
+      show("view-script");
+      renderScenes(p);
+    } else showProject(p);
+  } catch (e) { show("view-list"); setError("list-error", e.message); }
+}
+
+async function openFolder(id, errorId) {
+  setError(errorId, "");
+  try { await api(`/api/projects/${id}/open-folder`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }); }
+  catch (e) { setError(errorId, e.message); }
+}
+
+async function showList() {
+  leaveProject();
+  history.replaceState(null, "", location.pathname);
+  show("view-list");
+  setError("list-error", "");
+  closeListMenu();
+  showListNote("");
+  let rows;
+  try { rows = await api("/api/projects"); }
+  catch (e) { setError("list-error", e.message); rows = []; }
+  listRows = new Map(rows.map(r => [r.id, r]));
+  const running = s => s === "scripting" || s === "rendering" || s === "created";
+  $("project-rows").innerHTML = rows.map(r => {
+    const times = [r.script_time_label ? `原稿 ${r.script_time_label}` : "", r.render_time_label ? `動画 ${r.render_time_label}` : ""].filter(Boolean).join("<br>") || "記録なし";
+    const busy = running(r.status);
+    return `<tr data-row="${r.id}">
+    <td><input type="checkbox" data-select="${r.id}" aria-label="${escapeHtml(r.title)} を選ぶ"${busy ? ' disabled title="処理中は削除できません"' : ""}></td>
+    <td>${new Date(r.created_at).toLocaleString()}</td>
+    <td><a href="#${r.id}" data-open="${r.id}">${escapeHtml(r.title)}</a></td>
+    <td class="length">${escapeHtml(r.length_label)}${r.length_is_target ? " <small>（目標）</small>" : ""}</td>
+    <td class="nowrap">${formatBytes(r.video_bytes)}</td>
+    <td class="nowrap">${KIND_LABEL[r.kind] || r.kind}</td>
+    <td class="nowrap">${r.cancelled ? "中止" : (STATUS_LABEL[r.status] || r.status)}</td>
+    <td class="times">${times}</td>
+    <td class="actions"><button type="button" class="secondary" data-edit="${r.id}"${busy ? ' disabled title="生成中は編集できません"' : ""}>編集</button></td>
+  </tr>`;
+  }).join("") || `<tr><td colspan="9">まだありません</td></tr>`;
+  for (const a of $("project-rows").querySelectorAll("[data-open]")) {
+    a.addEventListener("click", e => { e.preventDefault(); openFromList(a.dataset.open); });
+  }
+  for (const b of $("project-rows").querySelectorAll("[data-edit]")) b.addEventListener("click", () => editProject(b.dataset.edit));
+  for (const c of $("project-rows").querySelectorAll("[data-select]")) c.addEventListener("change", updateBulkDelete);
+  updateBulkDelete();
+}
+
+// ---- これまでの動画: 大きさ・まとめて削除・右クリックのメニュー----
+let listRows = new Map();
+function formatBytes(n) {
+  if (n == null) return "—";
+  if (n < 1024 * 1024) return `${Math.max(1, Math.round(n / 1024))} KB`;
+  if (n < 1024 ** 3) return `${(n / 1024 / 1024).toFixed(1)} MB`;
+  return `${(n / 1024 ** 3).toFixed(2)} GB`;
+}
+const selectBoxes = () => [...$("project-rows").querySelectorAll("[data-select]:not(:disabled)")];
+let bulkDeleting = false;  // まとめて削除している間は、選び直し・二度押しをさせない
+const listVisible = () => !$("view-list").classList.contains("hidden");
+function updateBulkDelete() {
+  const boxes = selectBoxes();
+  const n = boxes.filter(c => c.checked).length;
+  $("bulk-delete-btn").disabled = n === 0 || bulkDeleting;
+  $("bulk-delete-btn").textContent = n ? `選んだものを削除（${n} 件）` : "選んだものを削除";
+  $("select-all").disabled = boxes.length === 0;
+  $("select-all").checked = boxes.length > 0 && n === boxes.length;
+  $("select-all").indeterminate = n > 0 && n < boxes.length;
+}
+$("select-all").addEventListener("change", () => {
+  for (const c of selectBoxes()) c.checked = $("select-all").checked;
+  updateBulkDelete();
+});
+$("bulk-delete-btn").addEventListener("click", async () => {
+  const ids = selectBoxes().filter(c => c.checked).map(c => c.dataset.select);
+  if (!ids.length) return;
+  const titles = ids.map(id => `・${listRows.get(id)?.title || id}`);
+  const shown = titles.length > 10 ? [...titles.slice(0, 10), `ほか ${titles.length - 10} 件`] : titles;
+  if (!confirm(`次の ${ids.length} 件を削除します。原稿・素材・完成した動画もすべて消え、元に戻せません。よろしいですか？\n${shown.join("\n")}`)) return;
+  bulkDeleting = true;
+  for (const c of [...selectBoxes(), $("select-all")]) c.disabled = true;
+  updateBulkDelete();
+  const failed = [];
+  try {
+    for (const id of ids) {  // 1 件ずつ消し、失敗しても残りは続ける
+      try { await api(`/api/projects/${id}`, { method: "DELETE" }); }
+      catch (e) { failed.push(`「${listRows.get(id)?.title || id}」: ${e.message}`); }
+    }
+  } finally {
+    bulkDeleting = false;
+  }
+  // 削除の間にほかの画面へ移っていたら、一覧に戻さない（次に一覧を開いたときに出し直す）
+  if (!listVisible()) {
+    if (failed.length) alert(`${failed.length} 件を削除できませんでした。\n${failed.join("\n")}`);
+    return;
+  }
+  await showList();
+  if (failed.length) setError("list-error", `${failed.length} 件を削除できませんでした。\n${failed.join("\n")}`);
+});
+
+let menuRowId = null;
+function closeListMenu() { $("list-menu").classList.add("hidden"); menuRowId = null; }
+$("project-rows").addEventListener("contextmenu", e => {
+  const tr = e.target.closest("tr[data-row]");
+  if (!tr) return;
+  e.preventDefault();
+  menuRowId = tr.dataset.row;
+  const menu = $("list-menu");
+  menu.classList.remove("hidden");
+  // キーボード（メニューキー）で開いたときは行の位置に出す
+  const box = tr.getBoundingClientRect();
+  const x = e.clientX || box.left + 40, y = e.clientY || box.bottom;
+  menu.style.left = `${Math.min(x, window.innerWidth - menu.offsetWidth - 8)}px`;
+  menu.style.top = `${Math.min(y, window.innerHeight - menu.offsetHeight - 8)}px`;
+  menu.querySelector("button").focus();
+});
+// メニューの外でボタンを押したら（右クリックを含む）閉じる。行の右クリックは、閉じた後に contextmenu で開き直す
+document.addEventListener("mousedown", e => { if (!$("list-menu").contains(e.target)) closeListMenu(); });
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape" || $("list-menu").classList.contains("hidden")) return;
+  const id = menuRowId;
+  closeListMenu();
+  document.querySelector(`#project-rows [data-open="${id}"]`)?.focus();  // キーボードで続けて操作できるよう、行に戻す
+});
+window.addEventListener("scroll", closeListMenu, true);
+window.addEventListener("resize", closeListMenu);
+$("list-menu").addEventListener("click", async e => {
+  const item = e.target.closest("[data-menu]");
+  const id = menuRowId;
+  if (!item || !id) return;
+  closeListMenu();
+  setError("list-error", "");
+  const row = listRows.get(id);
+  if (item.dataset.menu === "open") return openFromList(id);
+  if (item.dataset.menu === "folder") return openFolder(id, "list-error");
+  if (item.dataset.menu === "copy-path") {
+    const path = row?.copy_path || "";
+    if (await copyText(path)) showListNote(`パスをコピーしました: ${path}`);
+    else setError("list-error", `クリップボードに書き込めませんでした。次のパスを手でコピーしてください:\n${path}`);
+    return;
+  }
+  if (item.dataset.menu === "duplicate") {
+    try { await api(`/api/projects/${id}/copy`, { method: "POST" }); if (listVisible()) await showList(); }
+    catch (err) { setError("list-error", err.message); }
+  }
+});
+// クリップボードに書く。使えないブラウザ・許可がないときは、一時的な入力欄を選んでコピーする
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch { /* 下の方法を試す */ }
+  const area = document.createElement("textarea");
+  area.value = text;
+  area.style.position = "fixed";
+  area.style.opacity = "0";
+  document.body.appendChild(area);
+  area.select();
+  try { return document.execCommand("copy"); } catch { return false; } finally { area.remove(); }
+}
+function showListNote(text) {
+  const el = $("list-note");
+  el.textContent = text;
+  el.classList.toggle("hidden", !text);
+}
+
+for (const r of document.querySelectorAll("input[name=read_mode]")) r.addEventListener("change", () => { if (kind !== "pdf") setKind(textKind()); });
+$("text").addEventListener("input", () => {
+  $("char-count").textContent = $("text").value.length.toLocaleString();
+  if (!$("text").value.trim()) textSourceName = "";  // 本文を空にしたら、読み込んだファイルの名前は使わない
+  if (localBudget) updateMinutesHint();
+});
+// 読み込んだ本文を全部選んで貼り付けたら、別の文章なので読み込んだファイルの名前は使わない
+$("text").addEventListener("paste", () => {
+  const t = $("text");
+  if (t.selectionStart === 0 && t.selectionEnd === t.value.length) textSourceName = "";
+});
+$("create-btn").addEventListener("click", createProject);
+$("save-btn").addEventListener("click", async () => { try { renderScenes(await saveScenes()); } catch (e) { setError("script-error", e.message); } });
+// 原稿の書き出し: 保存してから、保存した原稿を書き出す（ブラウザのダウンロードの保存先へ）
+async function exportScript(fmt) {
+  if (!current) return;
+  setError("script-error", "");
+  try {
+    renderScenes(await saveScenes());
+    const a = document.createElement("a");
+    a.href = `/api/projects/${current.id}/script.${fmt}`;
+    a.download = "";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  } catch (e) { setError("script-error", e.message); }
+}
+$("export-txt-btn").addEventListener("click", () => exportScript("txt"));
+$("export-md-btn").addEventListener("click", () => exportScript("md"));
+$("render-btn").addEventListener("click", startRender);
+$("delete-btn").addEventListener("click", deleteSelected);
+$("regen-btn").addEventListener("click", regenerate);
+let illustrationIndex = null;
+$("illust-file").addEventListener("change", () => { const f = $("illust-file").files[0]; if (f && illustrationIndex !== null) setIllustration(illustrationIndex, f); });
+$("insert-file").addEventListener("change", () => { const f = $("insert-file").files[0]; if (f && insertPosition !== null) insertScene(f); });
+$("retry-render-btn").addEventListener("click", startRender);
+$("retry-script-btn").addEventListener("click", async () => {
+  try { await api(`/api/projects/${current.id}/script`, { method: "POST" }); await openProject(current.id); }
+  catch (e) { $("failed-error").textContent = e.message; }
+});
+$("edit-again").addEventListener("click", e => { e.preventDefault(); show("view-script"); renderScenes(current); });
+$("download-link").addEventListener("click", () => {
+  const url = $("download-link").dataset.url;
+  if (!url) return;
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+});
+$("open-folder-done").addEventListener("click", e => { e.preventDefault(); if (current) openFolder(current.id, "done-error"); });
+$("minutes-auto").addEventListener("change", () => {
+  $("minutes").disabled = $("minutes-auto").checked;
+  updateMinutesHint();
+});
+$("find-text").addEventListener("input", () => { findPos = null; $("find-note").textContent = ""; updateFindCount(); });
+$("find-text").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); findStep(e.shiftKey ? -1 : 1); } });
+$("find-case").addEventListener("change", () => { findPos = null; updateFindCount(); });
+for (const r of document.querySelectorAll("input[name=find-target]")) r.addEventListener("change", () => { findPos = null; $("find-note").textContent = ""; updateFindCount(); });
+$("find-next").addEventListener("click", () => findStep(1));
+$("find-prev").addEventListener("click", () => findStep(-1));
+$("replace-one").addEventListener("click", replaceOne);
+$("replace-all").addEventListener("click", replaceAll);
+$("replace-undo").addEventListener("click", undoReplace);
+// 置換の後に手で直したら、元に戻すは使えなくする（手で直した内容を消さないため）
+$("scene-list").addEventListener("input", () => { if (undoSnapshot) { undoSnapshot = null; $("replace-undo").disabled = true; } updateFindCount(); });
+$("script-voice").addEventListener("change", refreshTtsPlanSoon);
+$("script-speed").addEventListener("change", refreshTtsPlanSoon);
+$("text-file-btn").addEventListener("click", () => { $("text-file").value = ""; $("text-file").click(); });
+$("text-file").addEventListener("change", () => {
+  const f = $("text-file").files[0];
+  if (!f) return;
+  if (isPdf(f)) choosePdf(f); else loadTextFile(f);
+});
+// 本文欄へのドラッグ＆ドロップ（ファイルのときだけ受け付け、ドロップできる間は枠を強調する）
+const hasFiles = e => e.dataTransfer && [...e.dataTransfer.types].includes("Files");
+$("text").addEventListener("dragover", e => { if (!hasFiles(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = "copy"; $("text").classList.add("drop-over"); });
+$("text").addEventListener("dragleave", () => $("text").classList.remove("drop-over"));
+$("text").addEventListener("drop", e => {
+  $("text").classList.remove("drop-over");
+  if (!hasFiles(e)) return;
+  e.preventDefault();
+  e.stopPropagation();  // 画面全体のドロップ（下）で二重に開かない
+  const files = e.dataTransfer.files;
+  if (files.length !== 1) { setError("input-error", "開くファイルは1つだけにしてください。"); return; }
+  if (isPdf(files[0])) choosePdf(files[0]); else loadTextFile(files[0]);
+});
+// ---- PDF のドラッグ＆ドロップ: どこに落としても PDF を選んだ状態にする（処理は始めない）----
+const isPdf = f => /\.pdf$/i.test(f.name) || f.type === "application/pdf";
+function choosePdf(file) {
+  setError("input-error", "");
+  setKind("pdf");
+  const dt = new DataTransfer();
+  dt.items.add(file);
+  $("pdf").files = dt.files;
+  showPdfNote();
+}
+function showPdfNote() {
+  const f = $("pdf").files[0];
+  $("pdf-note").textContent = f ? `「${f.name}」（${(f.size / 1024 / 1024).toFixed(1)}MB）を選びました。「原稿を作る」で始めます。` : "";
+}
+// PDF をやめると、入力していた本文と読み方に戻る（本文は消さない）
+$("pdf-clear").addEventListener("click", () => {
+  $("pdf").value = "";
+  showPdfNote();
+  setKind(textKind());
+  $("text").focus();
+});
+// 本文欄の外にファイルを落としたときに、ブラウザがファイルを開いて画面を離れないようにする
+// （BGM などのファイル欄へのドロップは、ブラウザの動作のまま受け付ける）
+const outsideFileInput = e => hasFiles(e) && !(e.target instanceof HTMLInputElement && e.target.type === "file");
+window.addEventListener("dragover", e => { if (outsideFileInput(e)) e.preventDefault(); });
+window.addEventListener("drop", e => {
+  if (!outsideFileInput(e)) return;
+  e.preventDefault();
+  const files = e.dataTransfer.files;
+  // 入力画面のどこに落としても、資料の欄に落としたのと同じに扱う
+  if ($("view-input").classList.contains("hidden") || files.length === 0) return;
+  if (files.length !== 1) { setError("input-error", "開くファイルは1つだけにしてください。"); return; }
+  if (isPdf(files[0])) choosePdf(files[0]); else loadTextFile(files[0]);
+});
+$("regen-auto").addEventListener("change", () => { $("regen-minutes").disabled = $("regen-auto").checked; });
+// 試聴: 音声を作っている間は「作成中…」、再生中は「停止」（押すと止まる）。ほかの画面へ移って止まったときも「試聴」に戻す
+// 声の一覧が無い（読み込み中・読み込めなかった）ときは押せないままにする
+function resetSampleButton() { $("sample-btn").textContent = "試聴"; $("sample-btn").disabled = voiceList.length === 0; }
+$("sample-audio").addEventListener("pause", resetSampleButton);
+$("sample-audio").addEventListener("ended", resetSampleButton);
+let sampleBusy = false;  // 試聴の音声を作っている間（声の一覧の読み込みがボタンを有効にしても、2回目を受け付けない）
+$("sample-btn").addEventListener("click", async () => {
+  const audio = $("sample-audio");
+  if (!audio.paused) { audio.pause(); audio.currentTime = 0; resetSampleButton(); return; }
+  if (sampleBusy) return;
+  sampleBusy = true;
+  $("sample-btn").disabled = true;
+  $("sample-btn").textContent = "作成中…";
+  try {
+    const res = await api(`/api/voices/${$("voice").value}/sample?speed=${$("speed").value}`);
+    const blob = await res.blob();
+    // 作っている間にほかの画面へ移ったら、見えないところで鳴らさない
+    if ($("view-input").classList.contains("hidden")) { resetSampleButton(); return; }
+    audio.src = URL.createObjectURL(blob);
+    await audio.play();
+    $("sample-btn").textContent = "停止";
+    $("sample-btn").disabled = false;
+  } catch (e) { setError("input-error", e.message); resetSampleButton(); }
+  finally { sampleBusy = false; }
+});
+// 設定画面で保存していない変更があるまま別の画面へ移るときは確認する
+let settingsDirty = false;
+function leaveSettingsOk() {
+  if ($("view-settings").classList.contains("hidden") || !settingsDirty) return true;
+  if (!confirm("保存していない設定の変更があります。保存せずに移動しますか？")) return false;
+  settingsDirty = false;
+  return true;
+}
+window.addEventListener("beforeunload", e => { if (!$("view-settings").classList.contains("hidden") && settingsDirty) { e.preventDefault(); e.returnValue = ""; } });
+
+// 「新しく作る」: 入力画面を開く。
+// - 入力画面を表示しているとき: 入力を消して初期化する（入力中の内容があれば、消してよいか確かめる）
+// - 他の画面（設定・これまでの動画・完成画面など）から: 確認なしで入力画面を開く。作成に成功したら入力欄は
+//   消すので、残っているのはまだ作っていない入力。入力しかけの内容があれば消さずに残す
+function startNew() {
+  if (!leaveSettingsOk()) return;
+  const onInput = !$("view-input").classList.contains("hidden");
+  if (onInput && inputDirty() && !confirm("入力中の内容を消して、新しく作りますか？")) return;
+  leaveProject();
+  history.replaceState(null, "", location.pathname);
+  if (onInput || !inputDirty()) resetInputForm();
+  show("view-input");
+  loadBgmNote();
+}
+$("nav-new").addEventListener("click", e => { e.preventDefault(); startNew(); });
+$("nav-list").addEventListener("click", e => { e.preventDefault(); if (!leaveSettingsOk()) return; showList(); });
+$("nav-settings").addEventListener("click", e => { e.preventDefault(); showSettings(); });
+
+let fontsLoaded = false;
+async function showSettings() {
+  leaveProject();
+  history.replaceState(null, "", location.pathname);
+  show("view-settings");
+  setError("settings-error", "");
+  $("settings-msg").textContent = "";
+  if (!fontsLoaded) {
+    try {
+      const fonts = await api("/api/settings/fonts");
+      $("set-font").innerHTML = `<option value="">自動（游ゴシック Bold など）</option>` + fonts.map(f => `<option value="${escapeHtml(f.value)}">${escapeHtml(f.name)}</option>`).join("");
+      fontsLoaded = true;
+    } catch (e) { setError("settings-error", e.message); }
+  }
+  setSettingsTab(savedTab());
+  fillSettings(await api("/api/settings"));
+}
+
+const SETTINGS_TABS = ["subtitle", "bgm", "cover", "scene", "ai", "info"];
+function savedTab() {
+  try { const t = localStorage.getItem("d2v.settingsTab"); return SETTINGS_TABS.includes(t) ? t : "subtitle"; } catch (_) { return "subtitle"; }
+}
+function setSettingsTab(tab) {
+  for (const b of $("settings-tabs").querySelectorAll("button")) {
+    b.classList.toggle("active", b.dataset.tab === tab);
+    b.setAttribute("aria-selected", b.dataset.tab === tab ? "true" : "false");
+  }
+  for (const pane of document.querySelectorAll(".settings-pane")) pane.classList.toggle("hidden", pane.dataset.pane !== tab);
+  // 情報タブには保存する項目がないので「設定を保存」を出さない
+  $("settings-save-row").classList.toggle("hidden", tab === "info");
+  if (tab === "info") loadInfo();
+  try { localStorage.setItem("d2v.settingsTab", tab); } catch (_) {}
+}
+
+// ---- 設定のバックアップと復元 ----
+$("backup-btn").addEventListener("click", () => {
+  const a = document.createElement("a");
+  a.href = "/api/settings/backup";
+  a.download = "";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  $("backup-msg").className = "test-result ok";
+  $("backup-msg").textContent = "ブラウザのダウンロードの保存先（通常は「ダウンロード」フォルダー）に「doc2Video_設定_日付.zip」を保存しました。";
+});
+$("restore-btn").addEventListener("click", () => {
+  if (settingsDirty && !confirm("保存していない設定の変更があります。復元すると失われます。続けますか？")) return;
+  $("restore-file").value = "";
+  $("restore-file").click();
+});
+$("restore-file").addEventListener("change", async () => {
+  const f = $("restore-file").files[0];
+  if (!f) return;
+  if (!confirm(`「${f.name}」の設定で、今の設定を置き換えます。API キーは今のままです。よろしいですか？`)) return;
+  const form = new FormData();
+  form.append("file", f);
+  $("backup-msg").className = "test-result";
+  $("backup-msg").textContent = "復元しています…";
+  try {
+    const r = await api("/api/settings/restore", { method: "POST", body: form });
+    fillSettings(r.settings);
+    await loadInfo(true);  // 復元で保存先が変わることがある
+    loadHealth(); loadVoices();
+    $("backup-msg").className = `test-result ${r.warnings.length ? "ng" : "ok"}`;
+    $("backup-msg").textContent = "設定を復元しました。" + (r.warnings.length
+      ? "\nこの PC で見直してください:\n・" + r.warnings.join("\n・") : "");
+  } catch (e) { $("backup-msg").className = "test-result ng"; $("backup-msg").textContent = e.message; }
+});
+
+let infoLoaded = false;
+let projectsDirCurrent = "";
+async function loadInfo(force = false) {
+  if (infoLoaded && !force) return;
+  setError("info-error", "");
+  try {
+    const r = await api("/api/info");
+    $("info-version").textContent = r.version;
+    $("info-data-dir").textContent = r.data_dir;
+    $("info-projects-dir").textContent = r.projects_dir;
+    projectsDirCurrent = r.projects_dir;
+    $("set-projects-dir").value = r.projects_dir;
+    $("projects-dir-default").textContent = r.projects_dir_is_default
+      ? "今は既定の保存先です" : `既定の保存先: ${r.projects_dir_default}`;
+    $("projects-dir-reset").disabled = r.projects_dir_is_default;
+    $("info-logs-label").classList.toggle("hidden", !r.logs_dir);
+    $("info-logs-dir").classList.toggle("hidden", !r.logs_dir);
+    $("info-logs-dir").textContent = r.logs_dir || "";
+    $("info-links").innerHTML = r.links.map(l =>
+      `<li><a href="${escapeHtml(l.url)}" target="_blank" rel="noopener">${escapeHtml(l.label)}</a></li>`).join("");
+    infoLoaded = true;
+  } catch (e) { $("info-version").textContent = ""; setError("info-error", e.message); }
+}
+
+// ---- 作った動画の保存先----
+function projectsDirMessage(ok, text) {
+  $("projects-dir-msg").className = `test-result ${ok ? "ok" : "ng"}`;
+  $("projects-dir-msg").textContent = text;
+}
+async function changeProjectsDir(value) {
+  const label = value === "" ? "既定の保存先" : `「${value}」`;
+  if (!confirm(`作った動画の保存先を${label}に変えます。\nこれまでの動画は元のフォルダーに残り、一覧には出なくなります（保存先を元に戻せば、また一覧に出ます）。よろしいですか？`)) return;
+  try {
+    await api("/api/settings", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ projects_dir: value }) });
+    await loadInfo(true);
+    projectsDirMessage(true, `保存先を変えました: ${projectsDirCurrent}`);
+  } catch (e) { projectsDirMessage(false, e.message); }
+}
+$("projects-dir-apply").addEventListener("click", () => {
+  const value = $("set-projects-dir").value.trim().replace(/^"|"$/g, "");
+  if (!value) { projectsDirMessage(false, "保存先のフォルダーの場所を入力するか、「開く…」で選んでください。既定に戻すときは「既定に戻す」を押してください。"); return; }
+  if (value === projectsDirCurrent) { projectsDirMessage(true, "今の保存先と同じです。"); return; }
+  changeProjectsDir(value);
+});
+$("projects-dir-reset").addEventListener("click", () => changeProjectsDir(""));
+$("projects-dir-open").addEventListener("click", async () => {
+  $("projects-dir-msg").textContent = "";
+  $("projects-dir-open").disabled = true;
+  try {
+    const r = await api("/api/dialog/open-folder", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+    if (r.path) $("set-projects-dir").value = r.path;
+  } catch (e) { projectsDirMessage(false, e.message); }
+  finally { $("projects-dir-open").disabled = false; }
+});
+$("settings-tabs").addEventListener("click", e => { if (e.target.dataset.tab) setSettingsTab(e.target.dataset.tab); });
+
+let savedSettings = null;
+
+function fillSettings(st) {
+  savedSettings = st;
+  settingsDirty = false;
+  $("set-line-chars").value = st.subtitle_line_chars;
+  if (st.subtitle_font && ![...$("set-font").options].some(o => o.value === st.subtitle_font)) {
+    // フォント一覧を読めなかったときも、保存済みのフォントが「自動」に戻らないようにする
+    const opt = document.createElement("option");
+    opt.value = st.subtitle_font;
+    opt.textContent = `保存済みのフォント（${st.subtitle_font.split(/[\\/]/).pop()}）`;
+    $("set-font").appendChild(opt);
+  }
+  $("set-font").value = st.subtitle_font;
+  $("set-font-size").value = st.subtitle_font_size;
+  $("set-text-color").value = st.subtitle_text_color.toLowerCase();
+  $("set-bg-color").value = st.subtitle_bg_color.toLowerCase();
+  $("set-bg-opacity").value = st.subtitle_bg_opacity;
+  $("set-bg-opacity-label").textContent = `${st.subtitle_bg_opacity}%`;
+  $("set-bgm-volume").value = st.bgm_volume;
+  $("set-bgm-fade").value = st.bgm_fade_sec;
+  $("set-bgm-volume-label").textContent = `${st.bgm_volume}%`;
+  $("set-cover-color").value = st.cover_bg_color.toLowerCase();
+  $("bgm-current").textContent = st.bgm_file ? "登録済み" : "未登録";
+  setBgmPlayer(st.bgm_file);
+  $("bgm-remove-btn").disabled = !st.bgm_file;
+  $("cover-image-remove-btn").disabled = !st.cover_bg_image;
+  $("set-scene-lead").value = st.scene_lead_sec;
+  charsPerMinute = st.chars_per_minute;  // 入力画面の分量の目安もすぐに変える
+  updateMinutesHint();
+  $("set-scene-tail").value = st.scene_tail_sec;
+  $("set-chars-per-minute").value = st.chars_per_minute;
+  $("set-length-tolerance").value = st.length_tolerance_percent;
+  $("set-ending-text").value = st.ending_text;
+  systemPromptDefault = st.system_prompt_default || "";
+  $("set-system-prompt").value = st.system_prompt || systemPromptDefault;
+  updateSystemPromptState();
+  $("set-local-temperature").value = st.local_temperature;
+  fillAiSettings(st);
+  refreshSubtitlePreview();
+  refreshCoverPreview();
+  loadBgmNote();
+}
+
+// 設定の BGM の試聴プレーヤー。登録した BGM が変わったときだけ読み込み直す
+// （設定の保存のたびに src を付け直すと、再生中の BGM が止まって「鳴らない」ように見えるため）
+function setBgmPlayer(file) {
+  const audio = $("bgm-audio");
+  audio.classList.toggle("hidden", !file);
+  if (!file) { audio.pause(); audio.removeAttribute("src"); audio.dataset.file = ""; audio.load(); return; }
+  if (audio.dataset.file === file) return;
+  audio.dataset.file = file;
+  audio.src = `/api/settings/bgm?t=${Date.now()}`;
+  audio.load();
+}
+
+// ---- プレビュー（保存前の値で描く） ----
+const RANGES = { "set-line-chars": [10, 40, "err-line-chars", "1行の文字数は 10〜40 で入力してください。"], "set-font-size": [24, 96, "err-font-size", "フォントサイズは 24〜96 で入力してください。"] };
+function checkRange(id) {
+  const [min, max, errId, msg] = RANGES[id];
+  const raw = $(id).value;
+  const v = Number(raw);
+  const ok = raw !== "" && Number.isInteger(v) && v >= min && v <= max;
+  $(errId).textContent = ok ? "" : msg;
+  return ok;
+}
+
+// 数値の入力欄。空欄なら保存済みの値のまま（空欄を 0 として保存しない）
+function numberOrSaved(id, key) {
+  const v = $(id).value.trim();
+  return v === "" && savedSettings ? savedSettings[key] : Number(v);
+}
+
+function subtitlePayload() {
+  return {
+    subtitle_line_chars: Number($("set-line-chars").value),
+    subtitle_font: $("set-font").value,
+    subtitle_font_size: Number($("set-font-size").value),
+    subtitle_bg_color: $("set-bg-color").value.toUpperCase(),
+    subtitle_bg_opacity: Number($("set-bg-opacity").value),
+    subtitle_text_color: $("set-text-color").value.toUpperCase(),
+  };
+}
+
+const previewSeq = { subtitle: 0, cover: 0 };
+async function drawPreview(kind, payload) {
+  const seq = ++previewSeq[kind];
+  const errId = `${kind}-preview-error`;
+  try {
+    const res = await api(`/api/settings/preview/${kind}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+    const blob = await res.blob();
+    if (seq !== previewSeq[kind]) return;  // 後から頼んだプレビューを優先する
+    const img = $(`${kind}-preview`);
+    if (img.dataset.url) URL.revokeObjectURL(img.dataset.url);
+    img.dataset.url = URL.createObjectURL(blob);
+    img.src = img.dataset.url;
+    setError(errId, "");
+  } catch (e) { if (seq === previewSeq[kind]) setError(errId, `プレビューを作れませんでした: ${e.message}`); }
+}
+function refreshSubtitlePreview() {
+  const a = checkRange("set-line-chars"), b = checkRange("set-font-size");
+  if (a && b) drawPreview("subtitle", subtitlePayload());
+}
+function refreshCoverPreview() { drawPreview("cover", { cover_bg_color: $("set-cover-color").value.toUpperCase() }); }
+function debounce(fn, ms) { let t = null; return () => { clearTimeout(t); t = setTimeout(fn, ms); }; }
+const subtitlePreviewSoon = debounce(refreshSubtitlePreview, 200);
+const coverPreviewSoon = debounce(refreshCoverPreview, 200);
+
+// ---- AI 設定 ----
+function radioValue(name) { const el = document.querySelector(`input[name=${name}]:checked`); return el ? el.value : "vertex"; }
+function setRadio(name, value) { for (const el of document.querySelectorAll(`input[name=${name}]`)) el.checked = el.value === value; }
+function updateAiVisibility() {
+  const s = radioValue("script_backend"), t = radioValue("tts_backend");
+  $("script-google").classList.toggle("hidden", s === "local");
+  $("script-local").classList.toggle("hidden", s !== "local");
+  $("tts-google").classList.toggle("hidden", t === "local");
+  $("tts-local").classList.toggle("hidden", t !== "local");
+  $("google-common").classList.toggle("hidden", s === "local" && t === "local");
+}
+
+function fillAiSettings(st) {
+  setRadio("script_backend", st.script_backend);
+  setRadio("tts_backend", st.tts_backend);
+  $("set-text-model").value = st.text_model;
+  $("set-tts-model").value = st.tts_model;
+  $("set-gcp-project").value = st.gcp_project;
+  $("set-gcp-location").value = st.gcp_location;
+  $("set-api-key").value = "";
+  $("set-api-key").placeholder = st.aistudio_api_key_set ? "設定済み（変更するときだけ入力）" : "未設定";
+  $("api-key-note").textContent = st.aistudio_api_key_set ? "保存した API キーは画面には表示しません。" : "";
+  $("set-model-dirs").value = (st.local_model_dirs || []).join("\n");
+  $("set-local-model-file").value = st.local_model_file || "";
+  $("set-voicevox-url").value = st.voicevox_url;
+  $("set-voicevox-exe").value = st.voicevox_exe;
+  const styleSel = $("set-voicevox-style");
+  if (st.voicevox_style_id !== null && ![...styleSel.options].some(o => o.value === String(st.voicevox_style_id))) {
+    styleSel.insertAdjacentHTML("beforeend", `<option value="${st.voicevox_style_id}">保存済みの声（ID ${st.voicevox_style_id}）</option>`);
+  }
+  styleSel.value = st.voicevox_style_id === null ? "" : String(st.voicevox_style_id);
+  updateAiVisibility();
+  loadLocalModels(false);
+  startModelDownload();
+}
+
+// ---- GGUF 形式 AI モデルのダウンロード支援（設定の AI 設定とセットアップウィザードで同じ内容）----
+// 容量を示して確認 → 進み具合 → SHA-256 の照合（サーバー側）→ モデルのフォルダーに保存。中止できる。
+function initModelDownload(root, onDone) {
+  const post = (path) => api(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+  const gb = (n) => (n >= 1e9 ? (n / 1e9).toFixed(1) + " GB" : Math.round(n / 1e6) + " MB");
+  const make = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
+  const RUNNING = ["preparing", "downloading", "verifying"];
+  let info = null, timer = null, localMsg = "", lastState = "idle";
+
+  function render() {
+    const st = info.status, running = RUNNING.includes(st.state);
+    root.replaceChildren();
+    root.append(make("div", `保存先: ${info.dest_dir}（空き ${info.free_bytes == null ? "不明" : gb(info.free_bytes)}）`, "hint"));
+    if (info.memory_note) root.append(make("div", `⚠ ${info.memory_note}。軽量の E2B をおすすめします。`, "warning"));
+    for (const m of info.models) {
+      const row = make("div", "", "model-row");
+      // 名前と容量は別の塊にして、括弧の途中で改行しない
+      const title = make("div", "", "model-title");
+      title.append(make("span", m.label), make("span", `（約 ${gb(m.approx_bytes)}）`));
+      const tags = make("div", "", "model-tags");
+      if (m.recommended) tags.append(make("span", "この PC におすすめ", "badge"));
+      if (m.present) tags.append(make("span", "保存済み", "hint"));
+      row.append(title, tags);
+      const btn = make("button", "ダウンロード", "secondary");
+      btn.type = "button";
+      btn.disabled = running;
+      btn.addEventListener("click", () => start(m));
+      row.append(btn);
+      root.append(row);
+    }
+    if (running) {
+      const bar = make("progress");
+      bar.max = Math.max(1, st.total_bytes || 1);
+      bar.value = st.done_bytes || 0;
+      bar.style.width = "100%";
+      const pct = st.total_bytes ? Math.floor((st.done_bytes / st.total_bytes) * 100) : 0;
+      root.append(bar);
+      const line = make("div", `${st.message}（${gb(st.done_bytes || 0)} / ${gb(st.total_bytes || 0)}・${pct}%）`, "hint");
+      const cancel = make("button", "中止", "secondary");
+      cancel.type = "button";
+      cancel.addEventListener("click", async () => { cancel.disabled = true; try { await post("/api/ai/model-downloads/cancel"); } catch (e) { localMsg = e.message; } });
+      line.append(" ", cancel);
+      root.append(line);
+    }
+    if (localMsg || (!running && st.state !== "idle" && st.message)) {
+      const failed = st.state === "failed" || !!localMsg;
+      root.append(make("div", localMsg || st.message, `test-result ${failed ? "ng" : st.state === "done" ? "ok" : ""}`));
+    }
+  }
+
+  async function refresh() {
+    let next;
+    try { next = await api("/api/ai/model-downloads"); }
+    catch (e) {  // 通信に1回失敗しても、実行中ならポーリングを続ける
+      if (RUNNING.includes(lastState)) { clearTimeout(timer); timer = setTimeout(() => refresh().catch(() => {}), 2000); }
+      throw e;
+    }
+    info = next;
+    const state = info.status.state;
+    const finished = state === "done" && RUNNING.includes(lastState);
+    lastState = state;  // await の前後で重ならないよう、onDone の前に同期的に更新する
+    render();
+    if (RUNNING.includes(state)) { clearTimeout(timer); timer = setTimeout(() => refresh().catch(() => {}), 800); }
+    if (finished && onDone) onDone(info.status);
+  }
+
+  async function start(m) {
+    const ok = confirm(`${m.label}（${m.filename}）をダウンロードします。\n\n大きさ: 約 ${gb(m.approx_bytes)}\n保存先: ${info.dest_dir}（空き ${info.free_bytes == null ? "不明" : gb(info.free_bytes)}）\n接続先: Hugging Face（${m.page_url}）\n\nダウンロードの後、公開されている SHA-256 で確かめます。途中で「中止」できます。よろしいですか？`);
+    if (!ok) return;
+    localMsg = "";
+    try { await post_start(m.key); } catch (e) { localMsg = e.message; }
+    await refresh();
+  }
+  const post_start = (key) => api("/api/ai/model-downloads", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key }) });
+
+  refresh().catch(e => { root.textContent = e.message; });
+  return { refresh };
+}
+
+let modelDl = null;
+function startModelDownload() {
+  if (modelDl) { modelDl.refresh().catch(() => {}); return; }
+  modelDl = initModelDownload($("model-dl"), async (status) => {
+    // ダウンロードしたモデルを「モデル」に入れる（「設定を保存」で反映する）
+    if (status.path) { $("set-local-model-file").value = status.path; $("set-local-model-file").dispatchEvent(new Event("input", { bubbles: true })); }
+    await loadLocalModels(true);
+    $("local-models-msg").className = "test-result ok";
+    $("local-models-msg").textContent = "ダウンロードしたモデルを「モデル」に入れました。「設定を保存」で反映します。";
+  });
+}
+
+async function loadLocalModels(fromInput) {
+  $("local-models-msg").textContent = "";
+  try {
+    const qs = fromInput ? "?" + modelDirs().map(d => `dirs=${encodeURIComponent(d)}`).join("&") : "";
+    const r = await api(`/api/ai/local-models${qs === "?" ? "?dirs=" : qs}`);
+    // 「モデル」欄が空なら保存済みのモデルを出す。保存していないときは、自動で選ばれるモデルを薄く出すだけにする
+    // （欄に入れると「設定を保存」でそのファイルに固定されてしまうため）
+    const fileInput = $("set-local-model-file");
+    if (!fileInput.value.trim() && savedSettings && savedSettings.local_model_file) fileInput.value = savedSettings.local_model_file;
+    fileInput.dataset.auto = r.selected || "";
+    fileInput.placeholder = r.selected ? `自動で選ばれるモデル: ${r.selected}` : "GGUF 形式 AI モデルのファイル（.gguf）のパス";
+    const chosen = fileInput.value.trim() || fileInput.dataset.auto;
+    $("set-local-model").innerHTML = `<option value="">（一覧から選ぶ: ${r.models.length} 件）</option>` +
+      r.models.map(m => `<option value="${escapeHtml(m.path)}">${escapeHtml(m.name)}（${(m.size / 1e9).toFixed(1)} GB・${escapeHtml(m.dir)}）</option>`).join("");
+    $("set-local-model").value = r.models.some(m => m.path === chosen) ? chosen : "";
+    if (!r.models.length) {
+      $("local-models-msg").className = "test-result ng";
+      $("local-models-msg").textContent = `よく使うフォルダー（${r.dirs.join("、") || "未登録"}）に .gguf ファイルが見つかりません。「開く…」でファイルを選んでください。`;
+    }
+    checkModelMemory();
+  } catch (e) { $("local-models-msg").className = "test-result ng"; $("local-models-msg").textContent = e.message; }
+}
+
+// 選んだモデルに対して空きメモリが足りなそうなら注意を出す（読み込みは止めない）
+async function checkModelMemory() {
+  const input = $("set-local-model-file");
+  const current = () => input.value.trim() || input.dataset.auto || "";
+  const path = current();
+  const box = $("local-memory-msg");
+  box.classList.add("hidden");
+  if (!path) return;
+  try {
+    const r = await api(`/api/ai/memory-check?path=${encodeURIComponent(path)}`);
+    if (path !== current()) return;  // 確認中に選び直された
+    box.textContent = r.warning ? `⚠ ${r.warning}。読み込みは止めませんが、遅い・止まるときは小さいモデルを選んでください。` : "";
+    box.classList.toggle("hidden", !r.warning);
+  } catch (e) {
+    box.textContent = e.message;
+    box.classList.remove("hidden");
+  }
+}
+
+// Windows のファイル選択ダイアログ（サーバー側で開く）。kind: gguf / voicevox_exe。キャンセルなら入力欄は変えない
+async function openModelDialog(input, button, dialogKind = "gguf") {
+  button.disabled = true;
+  try {
+    const r = await api("/api/dialog/open-file", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: dialogKind }) });
+    if (r.path) { input.value = r.path; input.dispatchEvent(new Event("change", { bubbles: true })); }
+    return r.path;
+  } finally { button.disabled = false; }
+}
+function modelDirs() { return $("set-model-dirs").value.split("\n").map(s => s.trim()).filter(Boolean); }
+
+function aiPayload() {
+  const body = {
+    script_backend: radioValue("script_backend"),
+    tts_backend: radioValue("tts_backend"),
+    text_model: $("set-text-model").value.trim(),
+    tts_model: $("set-tts-model").value.trim(),
+    gcp_project: $("set-gcp-project").value.trim(),
+    gcp_location: $("set-gcp-location").value.trim() || "global",
+    local_model_dirs: modelDirs(),
+    voicevox_url: $("set-voicevox-url").value.trim(),
+    voicevox_exe: $("set-voicevox-exe").value.trim(),
+    voicevox_style_id: $("set-voicevox-style").value === "" ? null : Number($("set-voicevox-style").value),
+  };
+  if ($("set-api-key").value.trim()) body.aistudio_api_key = $("set-api-key").value.trim();
+  // 「モデル」欄が空のときは、保存済みのモデルの選択を消さない
+  const modelFile = $("set-local-model-file").value.trim().replace(/^"|"$/g, "");
+  if (modelFile) body.local_model_file = modelFile;
+  return body;
+}
+
+async function refreshModels(target) {
+  const msg = $(`${target}-models-msg`);
+  const backend = radioValue(target === "script" ? "script_backend" : "tts_backend");
+  if (!(await saveSettings())) return;
+  msg.className = "test-result"; msg.textContent = "一覧を取得しています…";
+  try {
+    const r = await api(`/api/ai/models?target=${target}&backend=${backend}`);
+    const sel = $(target === "script" ? "set-text-model-list" : "set-tts-model-list");
+    const input = $(target === "script" ? "set-text-model" : "set-tts-model");
+    if (r.error) { msg.className = "test-result ng"; msg.textContent = `一覧を取得できませんでした。モデル ID を手入力してください。\n${r.error}`; return; }
+    sel.innerHTML = `<option value="">（一覧から選ぶ: ${r.models.length} 件）</option>` + r.models.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join("");
+    sel.value = r.models.includes(input.value) ? input.value : "";
+    msg.className = "test-result ok"; msg.textContent = `${r.models.length} 件のモデルが見つかりました。`;
+  } catch (e) { msg.className = "test-result ng"; msg.textContent = e.message; }
+}
+
+async function testAi(target) {
+  const msg = $(`test-${target}-msg`);
+  if (!(await saveSettings())) return;
+  msg.className = "test-result";
+  msg.textContent = target === "script" ? "確認しています…（ローカルはモデルの読み込みに時間がかかります）" : "確認しています…（VOICEVOX Nemo が止まっていれば起動します。最大 120 秒）";
+  try {
+    const r = await api(`/api/ai/test?target=${target}`, { method: "POST" });
+    msg.className = `test-result ${r.ok ? "ok" : "ng"}`;
+    msg.textContent = `${r.ok ? "OK" : "失敗"}（${r.seconds} 秒）: ${r.message}`;
+    if (r.ok && target === "tts" && radioValue("tts_backend") === "local") await loadVoicevoxStyles();
+  } catch (e) { msg.className = "test-result ng"; msg.textContent = e.message; }
+}
+
+async function loadVoicevoxStyles() {
+  const voices = await api("/api/voices");
+  const sel = $("set-voicevox-style");
+  const keep = sel.value;
+  sel.innerHTML = `<option value="">（先頭の声）</option>` + voices.map(v => `<option value="${escapeHtml(v.name)}">${escapeHtml(v.label)}</option>`).join("");
+  sel.value = voices.some(v => v.name === keep) ? keep : "";
+}
+
+async function saveSettings() {
+  setError("settings-error", "");
+  if (!checkRange("set-line-chars") || !checkRange("set-font-size")) {
+    setSettingsTab("subtitle");
+    setError("settings-error", "字幕の設定に正しくない値があります。");
+    return false;
+  }
+  try {
+    const st = await api("/api/settings", {
+      method: "PUT", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ...subtitlePayload(),
+        bgm_volume: Number($("set-bgm-volume").value),
+        bgm_fade_sec: numberOrSaved("set-bgm-fade", "bgm_fade_sec"),
+        cover_bg_color: $("set-cover-color").value.toUpperCase(),
+        scene_lead_sec: numberOrSaved("set-scene-lead", "scene_lead_sec"),
+        scene_tail_sec: numberOrSaved("set-scene-tail", "scene_tail_sec"),
+        chars_per_minute: numberOrSaved("set-chars-per-minute", "chars_per_minute"),
+        length_tolerance_percent: numberOrSaved("set-length-tolerance", "length_tolerance_percent"),
+        ending_text: $("set-ending-text").value,
+        system_prompt: $("set-system-prompt").value,
+        local_temperature: Number($("set-local-temperature").value),
+        ...aiPayload(),
+      }),
+    });
+    const aiChanged = !savedSettings || ["script_backend", "tts_backend", "voicevox_url", "voicevox_exe", "voicevox_style_id", "tts_model", "text_model", "local_model_file"].some(k => savedSettings[k] !== st[k]);
+    fillSettings(st);
+    $("settings-msg").textContent = "保存しました。";
+    if (aiChanged) { loadHealth(); loadVoices(); }
+    return true;
+  } catch (e) { setError("settings-error", e.message); return false; }
+}
+
+// 素材（BGM・表紙の背景画像）の登録・削除の後は、素材の表示だけを更新する（他の入力中の値は残す）
+function applyAssets(st) {
+  if (savedSettings) { savedSettings.bgm_file = st.bgm_file; savedSettings.cover_bg_image = st.cover_bg_image; }
+  $("bgm-current").textContent = st.bgm_file ? "登録済み" : "未登録";
+  setBgmPlayer(st.bgm_file);
+  $("bgm-remove-btn").disabled = !st.bgm_file;
+  $("cover-image-remove-btn").disabled = !st.cover_bg_image;
+  refreshCoverPreview();
+  loadBgmNote();
+}
+
+async function uploadAsset(url, input) {
+  const f = input.files[0];
+  if (!f) return;
+  setError("settings-error", "");
+  const form = new FormData();
+  form.append("file", f);
+  try { applyAssets(await api(url, { method: "POST", body: form })); $("settings-msg").textContent = "登録しました。"; }
+  catch (e) { setError("settings-error", e.message); }
+  finally { input.value = ""; }
+}
+
+$("settings-save-btn").addEventListener("click", saveSettings);
+
+// ---- 各タブの「このタブを初期値に戻す」----
+// 入力欄を初期値にするだけで、保存はしない（「設定を保存」で反映）。BGM・表紙の画像、API キー・プロジェクト ID・
+// VOICEVOX Nemo の場所・使うモデルのファイルは、その人の環境の値なので戻さない
+const TAB_RESETTERS = {
+  subtitle(d) {
+    $("set-line-chars").value = d.subtitle_line_chars;
+    $("set-font").value = d.subtitle_font;
+    $("set-font-size").value = d.subtitle_font_size;
+    $("set-text-color").value = d.subtitle_text_color.toLowerCase();
+    $("set-bg-color").value = d.subtitle_bg_color.toLowerCase();
+    $("set-bg-opacity").value = d.subtitle_bg_opacity;
+    $("set-bg-opacity-label").textContent = `${d.subtitle_bg_opacity}%`;
+    refreshSubtitlePreview();
+  },
+  bgm(d) {
+    $("set-bgm-volume").value = d.bgm_volume;
+    $("set-bgm-volume-label").textContent = `${d.bgm_volume}%`;
+    $("set-bgm-fade").value = d.bgm_fade_sec;
+  },
+  cover(d) {
+    $("set-cover-color").value = d.cover_bg_color.toLowerCase();
+    $("set-ending-text").value = d.ending_text;
+    refreshCoverPreview();
+  },
+  scene(d) {
+    $("set-scene-lead").value = d.scene_lead_sec;
+    $("set-scene-tail").value = d.scene_tail_sec;
+    $("set-chars-per-minute").value = d.chars_per_minute;
+    $("set-length-tolerance").value = d.length_tolerance_percent;
+  },
+  ai(d) {
+    setRadio("script_backend", d.script_backend);
+    setRadio("tts_backend", d.tts_backend);
+    $("set-text-model").value = d.text_model;
+    $("set-tts-model").value = d.tts_model;
+    $("set-gcp-location").value = d.gcp_location;
+    $("set-model-dirs").value = d.local_model_dirs.join("\n");
+    $("set-voicevox-url").value = d.voicevox_url;
+    $("set-local-temperature").value = d.local_temperature;
+    $("set-system-prompt").value = systemPromptDefault;
+    updateSystemPromptState();
+    updateAiVisibility();
+    loadLocalModels(true);
+  },
+};
+for (const [tab, reset] of Object.entries(TAB_RESETTERS)) {
+  const pane = document.querySelector(`.settings-pane[data-pane="${tab}"]`);
+  const row = document.createElement("div");
+  row.style.marginTop = "14px";
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "secondary";
+  btn.textContent = "このタブを初期値に戻す";
+  const note = document.createElement("span");
+  note.className = "hint";
+  note.style.marginLeft = "8px";
+  note.textContent = "入力欄を初期値にします。「設定を保存」で反映します。";
+  btn.addEventListener("click", () => {
+    if (!savedSettings || !savedSettings.defaults) return;
+    reset(savedSettings.defaults);
+    settingsDirty = true;
+    note.textContent = "初期値に戻しました。「設定を保存」で反映します。";
+  });
+  row.append(btn, note);
+  pane.append(row);
+}
+
+// ---- AI への共通の指示（初期値のまま保存すると「初期値を使う」として記録される）----
+let systemPromptDefault = "";
+function updateSystemPromptState() {
+  const same = $("set-system-prompt").value.trim() === systemPromptDefault.trim();
+  $("system-prompt-state").textContent = same ? "初期値のままです" : "初期値から変更しています";
+}
+$("set-system-prompt").addEventListener("input", updateSystemPromptState);
+$("system-prompt-reset").addEventListener("click", () => {
+  $("set-system-prompt").value = systemPromptDefault;
+  updateSystemPromptState();
+  settingsDirty = true;
+});
+// 「設定を保存」で保存する欄だけを数える（保存先はその場で変える欄なので数えない）
+const tracksDirty = el => el.closest(".settings-pane") && el.type !== "file" && el.id !== "set-projects-dir";
+$("view-settings").addEventListener("input", e => { if (tracksDirty(e.target)) settingsDirty = true; });
+$("view-settings").addEventListener("change", e => { if (tracksDirty(e.target)) settingsDirty = true; });
+// スライダー・色は動かしている間に、文字数・サイズ・フォントは入力欄から離れたときにプレビューへ反映する
+$("set-bg-opacity").addEventListener("input", subtitlePreviewSoon);
+$("set-bg-color").addEventListener("input", subtitlePreviewSoon);
+$("set-text-color").addEventListener("input", subtitlePreviewSoon);
+for (const id of ["set-line-chars", "set-font-size", "set-font"]) $(id).addEventListener("change", refreshSubtitlePreview);
+$("set-cover-color").addEventListener("input", coverPreviewSoon);
+for (const el of document.querySelectorAll("input[name=script_backend], input[name=tts_backend]")) el.addEventListener("change", updateAiVisibility);
+$("set-text-model-list").addEventListener("change", () => { if ($("set-text-model-list").value) $("set-text-model").value = $("set-text-model-list").value; });
+$("set-tts-model-list").addEventListener("change", () => { if ($("set-tts-model-list").value) $("set-tts-model").value = $("set-tts-model-list").value; });
+for (const b of document.querySelectorAll("[data-models]")) b.addEventListener("click", () => refreshModels(b.dataset.models));
+for (const b of document.querySelectorAll("[data-test]")) b.addEventListener("click", async () => { b.disabled = true; try { await testAi(b.dataset.test); } finally { b.disabled = false; } });
+$("local-models-btn").addEventListener("click", () => loadLocalModels(true));
+$("set-local-model").addEventListener("change", () => {
+  if (!$("set-local-model").value) return;
+  $("set-local-model-file").value = $("set-local-model").value;
+  checkModelMemory();
+});
+$("set-local-model-file").addEventListener("change", () => {
+  const path = $("set-local-model-file").value.trim();
+  $("set-local-model").value = [...$("set-local-model").options].some(o => o.value === path) ? path : "";
+  checkModelMemory();
+});
+$("local-model-open").addEventListener("click", async () => {
+  $("local-models-msg").textContent = "";
+  try { await openModelDialog($("set-local-model-file"), $("local-model-open")); }
+  catch (e) { $("local-models-msg").className = "test-result ng"; $("local-models-msg").textContent = e.message; }
+});
+$("voicevox-exe-open").addEventListener("click", async () => {
+  $("voicevox-exe-msg").textContent = "";
+  try { await openModelDialog($("set-voicevox-exe"), $("voicevox-exe-open"), "voicevox_exe"); }
+  catch (e) { $("voicevox-exe-msg").className = "test-result ng"; $("voicevox-exe-msg").textContent = e.message; }
+});
+$("set-model-dirs").addEventListener("change", () => loadLocalModels(true));
+$("set-bg-opacity").addEventListener("input", () => { $("set-bg-opacity-label").textContent = `${$("set-bg-opacity").value}%`; });
+$("set-bgm-volume").addEventListener("input", () => { $("set-bgm-volume-label").textContent = `${$("set-bgm-volume").value}%`; });
+$("set-bgm-file").addEventListener("change", () => uploadAsset("/api/settings/bgm", $("set-bgm-file")));
+$("set-cover-image").addEventListener("change", () => uploadAsset("/api/settings/cover-image", $("set-cover-image")));
+$("bgm-remove-btn").addEventListener("click", async () => {
+  if (!confirm("登録した BGM を削除します。よろしいですか？")) return;
+  try { applyAssets(await api("/api/settings/bgm", { method: "DELETE" })); } catch (e) { setError("settings-error", e.message); }
+});
+$("cover-image-remove-btn").addEventListener("click", async () => {
+  try { applyAssets(await api("/api/settings/cover-image", { method: "DELETE" })); } catch (e) { setError("settings-error", e.message); }
+});
+$("bgm-check").addEventListener("change", () => { $("bgm-file-area").classList.toggle("hidden", !$("bgm-check").checked); });
+
+async function loadBgmNote() {
+  try {
+    const st = await api("/api/settings");
+    $("bgm-default-note").textContent = st.bgm_file ? `BGM 音量を設定の BGM で指定した ${st.bgm_volume}% で使います` : "設定画面で BGM が登録されていません（この動画用のファイルを選べます）";
+  } catch (_) {}
+}
+// URL のハッシュを手で書き換えたとき・戻る/進むのとき。画面の中の移動は history.replaceState で
+// ハッシュを書き換えるだけなので、ここには来ない
+window.addEventListener("hashchange", () => {
+  const id = location.hash.slice(1);
+  if (!id) return;
+  if (!leaveSettingsOk()) { history.replaceState(null, "", location.pathname); return; }
+  leaveProject();
+  openProject(id);
+});
+
+async function loadSetupStatus() {
+  try {
+    const st = await api("/api/setup/status");
+    $("setup-banner").classList.toggle("hidden", !!st.setup_completed);
+  } catch (_) {}
+}
+
+loadHealth();
+loadSetupStatus();
+loadVoices();
+loadBgmNote();
+const initial = location.hash.slice(1);
+if (initial) openProject(initial); else show("view-input");
+</script>
+<div class="brandbar" id="brandbar">
+  <span>版 <span id="brand-version"></span></span><span class="sep">｜</span>
+  <a class="brand-link" href="https://www.8asue.com/fukuei/" target="_blank" rel="noopener noreferrer" title="福栄ラボ(Fukuei Lab)のサイトを開く"><img src="/assets/fukuei-logo-128.png" alt="" width="26" height="26">福栄ラボ(Fukuei Lab)</a>
+</div>
+<script>
+fetch("/api/info").then(r => r.ok ? r.json() : null).then(d => {
+  document.getElementById("brand-version").textContent = d && d.version ? d.version : "";
+}).catch(() => {});
+</script>
+</body>
+</html>

@@ -1,0 +1,54 @@
+name: Bug report / 不具合の報告
+description: Something does not work as expected / 期待どおりに動かない
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        doc2Video is a personal project, so replies may take a while and some reports may not get one. / 個人開発のため、お返事に時間がかかったり、お答えできなかったりします。
+        Please remove personal information (names, paths, document contents, API keys) before posting.
+        ご報告ありがとうございます。個人情報（名前・パス・資料の内容・API キー）は伏せてください。
+  - type: input
+    id: version
+    attributes:
+      label: App version / アプリのバージョン
+      description: Shown in the bottom-left bar of the window and in Settings → About / 画面左下の帯と「設定 → 情報」に表示されています
+      placeholder: "1.0.0-beta.1"
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      placeholder: "Windows 11 23H2"
+    validations:
+      required: true
+  - type: input
+    id: backends
+    attributes:
+      label: AI back ends / 使用している AI の接続先
+      description: Script writing and speech synthesis (Vertex AI / Google AI Studio / on this PC: GGUF model, VOICEVOX Nemo) and the model name / 台本作成と音声合成の接続先（Vertex AI / Google AI Studio / この PC の中：GGUF モデル・VOICEVOX Nemo）とモデル名
+      placeholder: "Script: local (gemma-4-E4B), Voice: VOICEVOX Nemo"
+  - type: input
+    id: filetype
+    attributes:
+      label: Input type / 入力の種類
+      placeholder: "e.g. PDF 12 pages, pasted text, .md file"
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce / 再現手順
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs actual / 期待した動作と実際の動作
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Errors shown in the app / 画面に表示されたエラー
+      description: Optionally attach the latest activity log (logs\YYYY-MM-DDTHH-MM-SS.log in the data folder %LOCALAPPDATA%\doc2Video) / 可能なら動作ログ（データフォルダー %LOCALAPPDATA%\doc2Video の logs フォルダー内の最新の .log）を添付
+      render: text

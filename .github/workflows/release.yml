@@ -1,0 +1,66 @@
+name: Release
+
+# v1.2.3 のようなタグを push すると、Windows ランナーで PyInstaller と Inno Setup のインストーラーをビルドし、
+# GitHub Releases の下書き（draft）に添付する。"-" を含むタグ（v1.0.0-beta.1 など）はプレリリースにする。
+# 下書きは内容を確認してから手動で公開する（docs/RELEASING.md）。
+# 手動実行（workflow_dispatch）ではビルドだけ行い、インストーラーを成果物（artifact）として残す
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  # Windows ランナーの既定の文字コード（cp1252）では日本語の出力・ファイルが扱えないため UTF-8 にする
+  PYTHONUTF8: "1"
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Check the tag matches the app version
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: pwsh
+        run: |
+          $line = Select-String -Path pyproject.toml -Pattern '^version = "(.+)"' | Select-Object -First 1
+          $pep = $line.Matches[0].Groups[1].Value
+          $semver = (python -m doc2video.version $pep).Split(" ")[0]
+          if ("v$semver" -ne "${{ github.ref_name }}") { throw "Tag ${{ github.ref_name }} does not match the app version v$semver" }
+      - name: Install FFmpeg and Inno Setup
+        shell: pwsh
+        run: |
+          choco install ffmpeg --no-progress -y
+          choco install innosetup --no-progress -y
+      - name: Test
+        run: |
+          python -m pip install -e .[dev]
+          python -m pytest -q
+      - name: Build the installer
+        # llama-cpp-python is built from source (about 10-20 minutes); see packaging/build.ps1
+        shell: pwsh
+        run: powershell -ExecutionPolicy Bypass -File packaging\build.ps1 -FreshLlama
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v5
+        with:
+          name: installer
+          path: dist/installer/*
+      - name: Create draft release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          name: doc2Video ${{ github.ref_name }}
+          files: |
+            dist/installer/doc2Video-Setup-*.exe
+            dist/installer/SHA256SUMS.txt
+            dist/installer/doc2Video-sbom.cdx.json
+            dist/installer/build-info.json
+          generate_release_notes: true

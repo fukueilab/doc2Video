@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  # Windows runner's console and default file encoding are cp1252; Japanese output and files need UTF-8
+  PYTHONUTF8: "1"
+
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install FFmpeg
+        shell: pwsh
+        run: choco install ffmpeg --no-progress -y
+      - name: Install dependencies
+        run: python -m pip install -e .[dev]
+      - name: Lint
+        run: python -m ruff check .
+      - name: Test
+        run: python -m pytest -q

@@ -1,0 +1,20 @@
+doc2Video のインストールが完了しました。
+
+■ 初回の起動
+起動すると、タスクトレイ（画面右下）に doc2Video のアイコンが出て、ブラウザでセットアップウィザードが開きます。
+ウィザードの案内に沿って、必要なものが揃っているかを確かめてください。
+
+■ 必要なもの（インストーラーには含まれていません）
+1. ffmpeg（必須・動画の合成に使います）
+   https://www.gyan.dev/ffmpeg/builds/ の release essentials の zip を展開するか、
+   コマンド「winget install Gyan.FFmpeg」で入れてください。
+2. AI の接続先（台本作成と音声合成で、それぞれ1つ選びます）
+   - Google Cloud（Vertex AI）: Google Cloud CLI と認証（gcloud auth application-default login）
+   - Google AI Studio: API キー
+   - この PC の中: GGUF 形式 AI モデル（台本作成）と VOICEVOX Nemo（音声合成）
+
+■ その他
+- 画面はブラウザで開きます。タスクトレイのアイコンを右クリックすると、
+  「開く」「セットアップウィザード」「データフォルダを開く」「ログを開く」「終了」が選べます。
+- データ（作った動画・設定・ログ）は %LOCALAPPDATA%\doc2Video に保存されます。
+  アンインストールしてもデータは残ります。
