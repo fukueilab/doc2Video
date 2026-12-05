@@ -317,7 +317,8 @@ class TestRunWindow:
         wv = FakeWebview(fail=RuntimeError("late"), on_start=lambda w: w.events.loaded.fire())
         d.run_window("u", wv)  # 例外にならない
 
-    def test_restores_saved_geometry(self, tmp_path):
+    def test_restores_saved_geometry(self, tmp_path, monkeypatch):
+        monkeypatch.setattr(desktop.winapi, "virtual_screen", lambda: (0, 0, 3840, 2160))  # 実機の画面の大きさに左右されない
         desktop.save_geometry(tmp_path / desktop.WINDOW_FILE, desktop.WindowGeometry(1100, 800, 50, 60))
         wv = FakeWebview()
         make_app(tmp_path).run_window("u", wv)

@@ -149,7 +149,7 @@ class TestVoicevoxCandidates:
     def test_dev_candidate_only_in_dev(self, tmp_path):
         env = {"LOCALAPPDATA": str(tmp_path)}
         dev = voicevox.exe_candidates(env=env, frozen=False)
-        assert any(c.parent.name == "windows-cpu" and "doc2Video" not in str(c) for c in dev)
+        assert any(c.parent.name == "windows-cpu" and str(tmp_path / "doc2Video") not in str(c) for c in dev)
         frozen = voicevox.exe_candidates(env=env, frozen=True)
         assert all(str(c).startswith(str(tmp_path)) for c in frozen)
 

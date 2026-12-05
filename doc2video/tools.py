@@ -85,9 +85,12 @@ def common_dirs(env: Mapping[str, str] | None = None) -> list[Path]:
     scoop = Path(env["SCOOP"]) if env.get("SCOOP") else (Path(home) / "scoop" if home else None)
     if scoop is not None:
         found += [scoop / "shims", scoop / "apps" / "ffmpeg" / "current" / "bin"]
-    choco = env.get("ChocolateyInstall") or "C:/ProgramData/chocolatey"
-    found.append(Path(choco) / "bin")
-    found.append(Path("C:/ffmpeg/bin"))
+    # Windows の環境変数（ProgramData・SystemDrive）から作る。env を渡したテストなどで、実機の場所を拾わないようにする
+    choco = env.get("ChocolateyInstall") or (f"{env['ProgramData']}/chocolatey" if env.get("ProgramData") else None)
+    if choco:
+        found.append(Path(choco) / "bin")
+    if env.get("SystemDrive"):
+        found.append(Path(env["SystemDrive"] + "/") / "ffmpeg" / "bin")
     for key in ("ProgramFiles", "ProgramFiles(x86)"):
         base = env.get(key)
         if base:
@@ -235,6 +238,17 @@ def run(cmd: list[str], **kwargs: Any) -> subprocess.CompletedProcess:
 
 
 def _stop(proc: subprocess.Popen) -> None:
+    if os.name == "nt":
+        # Chocolatey の shim のように、起動したプロセスの先に本体の ffmpeg がいる場合も止めるため、子プロセスごと終了する
+        try:
+            subprocess.run(  # noqa: S603, S607
+                ["taskkill", "/PID", str(proc.pid), "/T", "/F"],
+                capture_output=True,
+                timeout=10,
+                creationflags=no_window_flags(),
+            )
+        except (OSError, subprocess.SubprocessError):
+            pass
     proc.kill()
     try:
         proc.communicate(timeout=10)

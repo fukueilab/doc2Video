@@ -6,6 +6,10 @@ and versions follow [Semantic Versioning 2.0.0](https://semver.org/) with pre-re
 
 ## [Unreleased]
 
+### Fixed
+- Cancelling a job now also stops the FFmpeg child process when FFmpeg was started through a launcher (for example a Chocolatey shim).
+  中止したとき、Chocolatey の shim など別のプログラム経由で起動した ffmpeg の本体も止めるようにした。
+
 ## [1.0.0-beta.1] - 2026-12-05
 
 First public release. 初めての公開版です。
