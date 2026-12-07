@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "doc2video"
-version = "1.0.0b1"
+version = "1.0.0b2"
 description = "Turn documents (text, scripts, PDF) into narrated, subtitled explainer videos (MP4) on Windows / 資料から解説動画を作る Windows アプリ"
 requires-python = ">=3.12"
 dependencies = [

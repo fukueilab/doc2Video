@@ -8,7 +8,7 @@
 # doc2Video
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-![Version](https://img.shields.io/badge/version-1.0.0--beta.1-orange)
+![Version](https://img.shields.io/badge/version-1.0.0--beta.2-orange)
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-blue)
 
 [English](README.md) | 日本語
@@ -19,7 +19,11 @@
 Windows アプリです（専用ウィンドウで動く Web アプリ）。AI の接続先は、台本作成と音声合成それぞれに Google Cloud（Vertex AI・既定）/ Google AI Studio /
 この PC の中（台本作成 = GGUF 形式 AI モデル、音声合成 = [VOICEVOX Nemo Engine](https://github.com/VOICEVOX/voicevox_nemo_engine)）から選べます。
 
-> **プレリリース**: 現在の版は `1.0.0-beta.1` で、正式版の前の試験版です。機能はそろっていますが、粗い部分があるかもしれません。
+> **プレリリース**: 現在の版は `1.0.0-beta.2` で、正式版の前の試験版です。機能はそろっていますが、粗い部分があるかもしれません。
+>
+> **日本語の Windows でのみ動作確認しています**: 英語など日本語以外の OS・表示言語・入力文書では未検証で、文字化けや字幕の崩れ、動作しない箇所があるかもしれません。
+>
+> **音声合成の VOICEVOX Nemo Engine は日本語専用です**: 日本語以外の文章は正しく読み上げられません。
 >
 > **ロゴと表記について**: 「福栄ラボ(Fukuei Lab)」のロゴ（`assets/` の `fukuei-logo-*.png`・`installer-*.bmp`・`splash.png`）と表記は、
 > このコードの MIT ライセンスの対象外です。無断で使うことはできません。
@@ -104,7 +108,7 @@ Windows アプリです（専用ウィンドウで動く Web アプリ）。AI �
     空きメモリが目安（ファイルの大きさ × 1.2 ＋ 扱える量 32,768 トークン分の約 1GB。モデルの上限がそれより小さければその分）より少ないと「このPCでは重い可能性があります」と
     注意を出します（読み込みは止めません）。PDF はページの文字だけを読みます（文字のないページは原稿が空になります）。
   - この PC の中（音声合成）: VOICEVOX Nemo Engine（既定 `http://127.0.0.1:50121`）。止まっていれば `run.exe` を起動します
-    （最大 120 秒。`run.exe` の場所は「開く…」でも選べます）。アプリを終了すると、アプリが起動したエンジンだけを止めます。声は 0.26.0 で 9 つ（女声1〜6・男声1〜3）。
+    （最大 120 秒。`run.exe` の場所は「開く…」でも選べます）。アプリを終了すると、アプリが起動したエンジンだけを止めます。日本語専用です。声は 0.26.0 で 9 つ（女声1〜6・男声1〜3）。
     声の一覧には読み上げ用のスタイルだけを出し、歌声のスタイルは出しません。
   - 「保存して動作確認」で、短い生成1回（台本作成）や接続と声の件数（音声合成）を確かめられます。
   - **AI への共通の指示（システムプロンプト）**: 原稿・見出し・表紙を作るときに毎回 AI に渡す指示（役割・口調・読み上げの
@@ -142,7 +146,7 @@ Windows アプリです（専用ウィンドウで動く Web アプリ）。AI �
   残り、「原稿作成をやり直す」でやり直せます（作り直しの原稿作成を止めたときは前の原稿に戻ります）。
 
 ## インストール版（他の PC で使う）
-`doc2Video-Setup-<版>.exe` を実行します。管理者権限は不要で、ユーザーごとに
+[doc2Video-Setup-1.0.0-beta.2.exe](https://github.com/fukueilab/doc2Video/releases/download/v1.0.0-beta.2/doc2Video-Setup-1.0.0-beta.2.exe)（クリックでダウンロード）と [SHA256SUMS.txt](https://github.com/fukueilab/doc2Video/releases/download/v1.0.0-beta.2/SHA256SUMS.txt) を [Releases ページ](https://github.com/fukueilab/doc2Video/releases)からダウンロードし、インストーラーを実行します。管理者権限は不要で、ユーザーごとに
 `%LOCALAPPDATA%\Programs\doc2Video` へ入ります（Python は不要）。スタートメニューに登録され、デスクトップのアイコンは任意です。
 
 - 起動すると **専用のウィンドウ**（Microsoft Edge WebView2 を使った doc2Video のウィンドウ。ブラウザは開きません）に画面が出て、

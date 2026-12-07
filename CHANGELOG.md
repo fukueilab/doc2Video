@@ -6,6 +6,14 @@ and versions follow [Semantic Versioning 2.0.0](https://semver.org/) with pre-re
 
 ## [Unreleased]
 
+## [1.0.0-beta.2] - 2026-12-07
+
+### Changed
+- README: noted that the VOICEVOX Nemo Engine reads Japanese only, and that the app is tested only on Japanese Windows; added direct download links for the installer and `SHA256SUMS.txt`.
+  README に、VOICEVOX Nemo Engine は日本語専用であること、日本語の Windows でのみ動作確認していることを追記し、インストーラーと `SHA256SUMS.txt` の直リンクを載せた。
+- Tests check that the README download links match the app version.
+  README のダウンロードリンクの版がアプリの版と一致するかを検査するテストを追加した。
+
 ### Fixed
 - Cancelling a job now also stops the FFmpeg child process when FFmpeg was started through a launcher (for example a Chocolatey shim).
   中止したとき、Chocolatey の shim など別のプログラム経由で起動した ffmpeg の本体も止めるようにした。

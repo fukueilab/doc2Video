@@ -5,7 +5,7 @@
 **Turn a document — text, a script or a PDF — into a narrated, subtitled explainer video (MP4) on your own Windows PC.**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-![Version](https://img.shields.io/badge/version-1.0.0--beta.1-orange)
+![Version](https://img.shields.io/badge/version-1.0.0--beta.2-orange)
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-blue)
 
 English | [日本語](README.ja.md)
@@ -16,10 +16,13 @@ doc2Video takes a document, has an AI write the explanation scene by scene, read
 1920×1080 MP4 with slides and subtitles (burned in with FFmpeg). Before the video is made you can review and edit every scene.
 The user interface is in **Japanese**; this README is a summary, and the detailed feature description is in [README.ja.md](README.ja.md).
 
-> **Pre-release.** The current version is `1.0.0-beta.1`, a test build before the stable 1.0.0. Features are in place, but expect rough edges.
+> **Pre-release.** The current version is `1.0.0-beta.2`, a test build before the stable 1.0.0. Features are in place, but expect rough edges.
 >
 > **Narration and subtitles are written for Japanese.** The built-in prompts, voices (Gemini voices, VOICEVOX Nemo) and subtitle
-> layout target Japanese content.
+> layout target Japanese content. The on-PC speech engine **VOICEVOX Nemo Engine reads Japanese only**.
+>
+> **Tested only on Japanese Windows.** doc2Video has been checked only on a Japanese-language Windows PC. Other OS or display
+> languages and non-Japanese documents are untested: expect garbled text, broken subtitles or parts that do not work.
 
 ## Features
 
@@ -37,8 +40,8 @@ The user interface is in **Japanese**; this README is a summary, and the detaile
 
 ## Install (Windows 10 / 11, 64-bit)
 
-1. Download `doc2Video-Setup-<version>.exe` and `SHA256SUMS.txt` from the
-   [Releases page](https://github.com/fukueilab/doc2Video/releases). Check the installer:
+1. Download [doc2Video-Setup-1.0.0-beta.2.exe](https://github.com/fukueilab/doc2Video/releases/download/v1.0.0-beta.2/doc2Video-Setup-1.0.0-beta.2.exe) (click to download) and [SHA256SUMS.txt](https://github.com/fukueilab/doc2Video/releases/download/v1.0.0-beta.2/SHA256SUMS.txt)
+   (see all files on the [Releases page](https://github.com/fukueilab/doc2Video/releases)). Check the installer:
    ```powershell
    Get-FileHash .\doc2Video-Setup-<version>.exe -Algorithm SHA256
    ```
@@ -51,7 +54,7 @@ The user interface is in **Japanese**; this README is a summary, and the detaile
 - **FFmpeg** — for example `winget install Gyan.FFmpeg`. The wizard can also be pointed at the `bin` folder.
 - **A Japanese font** — Windows' Yu Gothic / Meiryo or Noto Sans JP are found automatically.
 - For on-PC script writing: a **GGUF model** (the wizard can download Gemma 4 E4B, about 4.2 GB, or E2B, about 2.6 GB, from Hugging Face).
-- For on-PC speech: **VOICEVOX Nemo Engine** (unzip the Windows build; the app finds `run.exe` in the usual places). If you
+- For on-PC speech: **VOICEVOX Nemo Engine** (Japanese only; unzip the Windows build; the app finds `run.exe` in the usual places). If you
   publish videos with VOICEVOX voices, [credit notation](https://voicevox.hiroshiba.jp/term/) is required.
 - For Google: a Google Cloud project with `gcloud auth application-default login` (Vertex AI) or an API key (Google AI Studio).
 

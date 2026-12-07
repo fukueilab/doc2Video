@@ -45,6 +45,18 @@ def _pyproject_version() -> str:
     return m.group(1)
 
 
+def test_download_links_match_app_version():
+    semver = pep440_to_semver(_pyproject_version())
+    base = "https://github.com/fukueilab/doc2Video/releases/download/"
+    for rel in ("README.md", "README.ja.md"):
+        text = _text(rel)
+        assert f"{base}v{semver}/doc2Video-Setup-{semver}.exe" in text, rel
+        assert f"{base}v{semver}/SHA256SUMS.txt" in text, rel
+        # 版の違うダウンロードリンクが残っていないこと（releases/latest も使わない）
+        assert set(re.findall(re.escape(base) + r"v([^/]+)/", text)) == {semver}, rel
+        assert "releases/latest/download" not in text, rel
+
+
 def test_public_documents_exist():
     for rel in PUBLIC_DOCS:
         assert (ROOT / rel).is_file(), rel
