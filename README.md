@@ -25,8 +25,12 @@ The user interface is in **Japanese**; this README is a summary, and the detaile
 > languages and non-Japanese documents are untested: expect garbled text, broken subtitles or parts that do not work.
 
 ## Intro video
-- [Japanese version (YouTube)](https://youtu.be/-PLcsOlsMJo)
-- [English version (YouTube)](https://youtu.be/BGUiKWZJm6M)
+Click a thumbnail to watch on YouTube.
+
+| 日本語 (Japanese) | English |
+|:---:|:---:|
+| [![doc2Video intro video (Japanese)](https://img.youtube.com/vi/-PLcsOlsMJo/hqdefault.jpg)](https://youtu.be/-PLcsOlsMJo) | [![doc2Video intro video (English)](https://img.youtube.com/vi/BGUiKWZJm6M/hqdefault.jpg)](https://youtu.be/BGUiKWZJm6M) |
+| [YouTube で見る](https://youtu.be/-PLcsOlsMJo) | [Watch on YouTube](https://youtu.be/BGUiKWZJm6M) |
 
 ## Features
 
