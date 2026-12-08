@@ -25,3 +25,9 @@ SOFTWARE.
 The logo of Fukuei Lab (福栄ラボ(Fukuei Lab); `assets/fukuei-logo-*.png`, `assets/installer-*.bmp`, `assets/splash.png`) and the
 name "福栄ラボ(Fukuei Lab)" are NOT covered by the MIT License above. They may not be used without permission.
 福栄ラボのロゴと表記は、上記の MIT License の対象外です。無断で使うことはできません。
+
+---
+
+The bundled default BGM `assets/bgm/Fukuei_BGM01.mp3` is released by Fukuei Lab (福栄ラボ(Fukuei Lab)) under CC0 1.0 Universal
+(https://creativecommons.org/publicdomain/zero/1.0/), i.e. dedicated to the public domain.
+同梱の標準 BGM `assets/bgm/Fukuei_BGM01.mp3` は、福栄ラボが CC0 1.0 で公開しています（パブリックドメイン相当）。

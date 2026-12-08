@@ -236,6 +236,20 @@ RESETTABLE_KEYS = (
 )
 
 
+DEFAULT_BGM_NAME = "Fukuei_BGM01.mp3"
+
+
+def default_bgm_path() -> Path | None:
+    """同梱した標準の BGM（福栄ラボ Fukuei_BGM01・CC0）。ファイルが無ければ None。"""
+    path = paths.bundled_assets_dir() / "bgm" / DEFAULT_BGM_NAME
+    return path if path.is_file() else None
+
+
+def effective_bgm_path(store: SettingsStore, settings: AppSettings) -> Path | None:
+    """設定の BGM に登録があればそれ、なければ標準の BGM（設定の bgm_file は書き換えない）。"""
+    return store.asset_path(settings.bgm_file) or default_bgm_path()
+
+
 def settings_defaults() -> dict[str, Any]:
     """アプリの初期値（環境変数・.env 由来の値は含めない）。"""
     data = AppSettings().model_dump()
@@ -253,6 +267,7 @@ def public_settings(settings: AppSettings) -> dict[str, Any]:
     data["aistudio_api_key_set"] = bool(settings.aistudio_api_key)
     data["system_prompt_default"] = SYSTEM_INSTRUCTION
     data["defaults"] = settings_defaults()
+    data["bgm_default"] = default_bgm_path() is not None
     return data
 
 

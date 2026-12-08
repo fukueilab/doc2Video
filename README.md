@@ -5,7 +5,7 @@
 **Turn a document — text, a script or a PDF — into a narrated, subtitled explainer video (MP4) on your own Windows PC.**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-![Version](https://img.shields.io/badge/version-1.0.0--beta.2-orange)
+![Version](https://img.shields.io/badge/version-1.0.0--beta.3-orange)
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-blue)
 
 English | [日本語](README.ja.md)
@@ -16,7 +16,7 @@ doc2Video takes a document, has an AI write the explanation scene by scene, read
 1920×1080 MP4 with slides and subtitles (burned in with FFmpeg). Before the video is made you can review and edit every scene.
 The user interface is in **Japanese**; this README is a summary, and the detailed feature description is in [README.ja.md](README.ja.md).
 
-> **Pre-release.** The current version is `1.0.0-beta.2`, a test build before the stable 1.0.0. Features are in place, but expect rough edges.
+> **Pre-release.** The current version is `1.0.0-beta.3`, a test build before the stable 1.0.0. Features are in place, but expect rough edges.
 >
 > **Narration and subtitles are written for Japanese.** The built-in prompts, voices (Gemini voices, VOICEVOX Nemo) and subtitle
 > layout target Japanese content. The on-PC speech engine **VOICEVOX Nemo Engine reads Japanese only**.
@@ -39,7 +39,7 @@ Click a thumbnail to watch on YouTube.
 - **Review screen before rendering**: edit narration and subtitles per scene (subtitles first; the announcement text can follow
   them), slide cards, pauses; insert images and videos; duplicate, reorder and delete scenes; search and replace; choose BGM.
   Audio is regenerated only for sentences that changed.
-- **Cover** (with your own illustration), **table of contents**, **ending**, **BGM** with automatic loudness and fade-out.
+- **Cover** (with your own illustration), **table of contents**, **ending**, **BGM** with automatic loudness and fade-out (a default track, `Fukuei_BGM01`, is bundled — no registration needed).
 - **Choose where the AI runs**, separately for script writing and speech synthesis:
   Google Cloud (Vertex AI), Google AI Studio, or **on your PC** (a GGUF model such as Gemma 4 through llama-cpp-python, and
   [VOICEVOX Nemo Engine](https://github.com/VOICEVOX/voicevox_nemo_engine)).
@@ -48,7 +48,7 @@ Click a thumbnail to watch on YouTube.
 
 ## Install (Windows 10 / 11, 64-bit)
 
-1. Download [doc2Video-Setup-1.0.0-beta.2.exe](https://github.com/fukueilab/doc2Video/releases/download/v1.0.0-beta.2/doc2Video-Setup-1.0.0-beta.2.exe) (click to download) and [SHA256SUMS.txt](https://github.com/fukueilab/doc2Video/releases/download/v1.0.0-beta.2/SHA256SUMS.txt)
+1. Download [doc2Video-Setup-1.0.0-beta.3.exe](https://github.com/fukueilab/doc2Video/releases/download/v1.0.0-beta.3/doc2Video-Setup-1.0.0-beta.3.exe) (click to download) and [SHA256SUMS.txt](https://github.com/fukueilab/doc2Video/releases/download/v1.0.0-beta.3/SHA256SUMS.txt)
    (see all files on the [Releases page](https://github.com/fukueilab/doc2Video/releases)). Check the installer:
    ```powershell
    Get-FileHash .\doc2Video-Setup-<version>.exe -Algorithm SHA256
@@ -115,7 +115,8 @@ doc2Video builds on [FFmpeg](https://ffmpeg.org/), [PyMuPDF](https://pymupdf.rea
 ## License
 
 The code is licensed under the [MIT License](LICENSE). **The Fukuei Lab logo and name are not covered by it** and may not be used
-without permission. **PyMuPDF, which the installer bundles for reading PDFs, is AGPL-3.0** — see
+without permission. The bundled default BGM `assets/bgm/Fukuei_BGM01.mp3` is released by Fukuei Lab under
+[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (public domain dedication). **PyMuPDF, which the installer bundles for reading PDFs, is AGPL-3.0** — see
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 <p align="center">

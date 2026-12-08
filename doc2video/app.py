@@ -7,7 +7,6 @@ import logging
 import math
 import os
 import shutil
-import sys
 import tempfile
 import threading
 import time
@@ -25,6 +24,7 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 from pydantic import BaseModel
 
 from doc2video import logfile, paths, setup_checks, tools, winapi
+from doc2video import settings_store as settings_store_module
 from doc2video.ai.client import describe_error, list_models
 from doc2video.ai.local_llm import (
     DEFAULT_MAX_TOKENS,
@@ -144,7 +144,7 @@ BRAND_ASSETS = frozenset({"fukuei-logo-128.png", "fukuei-logo-256.png"})  # /ass
 
 def _assets_dir() -> Path:
     """画像の置き場所（インストール版は PyInstaller の展開先、開発時はリポジトリの assets/）。"""
-    return Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[1])) / "assets"
+    return paths.bundled_assets_dir()
 
 
 KINDS = ("text", "script", "pdf")
@@ -400,6 +400,10 @@ def create_app(
     app.state.jobs = jobs
     app.state.settings_store = settings_store
     app.state.providers = ai
+
+    def _effective_bgm() -> Path | None:
+        """設定の BGM、なければ標準の BGM のファイル（どちらも無ければ None）。"""
+        return settings_store_module.effective_bgm_path(settings_store, settings_store.load())
 
     @app.exception_handler(InputError)
     async def _input_error(_: Request, exc: InputError) -> JSONResponse:
@@ -671,7 +675,7 @@ def create_app(
         if use_bgm:
             if bgm_file is not None and bgm_file.filename:
                 bgm_suffix, bgm_data = await _read_bgm_upload(bgm_file)
-            elif settings_store.asset_path(settings_store.load().bgm_file) is None:
+            elif _effective_bgm() is None:
                 raise InputError(BGM_MISSING_MESSAGE)
 
         if jobs.busy():
@@ -1010,10 +1014,10 @@ def create_app(
         return path if path.is_relative_to(pdir) and path.is_file() else None
 
     def _bgm_source_exists(project: Project) -> bool:
-        """BGM を入れるとき使える元（この動画のファイル、なければ設定の BGM）があるか。"""
+        """BGM を入れるとき使える元（この動画のファイル、設定の BGM、標準の BGM のどれか）があるか。"""
         return (
             _project_bgm_path(project) is not None
-            or settings_store.asset_path(settings_store.load().bgm_file) is not None
+            or _effective_bgm() is not None
         )
 
     @app.post("/api/projects/{project_id}/bgm")
@@ -1456,9 +1460,9 @@ def create_app(
 
     @app.get("/api/settings/bgm")
     def get_bgm() -> FileResponse:
-        path = settings_store.asset_path(settings_store.load().bgm_file)
+        path = _effective_bgm()
         if path is None:
-            raise HTTPException(status_code=404, detail="BGM は登録されていません。")
+            raise HTTPException(status_code=404, detail="BGM はありません。")
         media_type = AUDIO_MEDIA_TYPES.get(path.suffix.lower(), "application/octet-stream")
         return FileResponse(path, media_type=media_type, headers={"Cache-Control": "no-cache"})
 

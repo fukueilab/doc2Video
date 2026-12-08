@@ -118,7 +118,8 @@ def test_save_bgm_flag_on_and_off(api, tmp_path):
     assert r.json()["input"]["bgm"] is True
 
 
-def test_save_bgm_on_without_any_file_400(api):
+def test_save_bgm_on_without_any_file_400(api, monkeypatch):
+    monkeypatch.setattr("doc2video.settings_store.default_bgm_path", lambda: None)  # 標準の BGM も無い場合
     client, _ = api
     pid = _create(client).json()["id"]
     r = client.put(f"/api/projects/{pid}/scenes", json=_scenes_payload(client, pid, bgm=True))
@@ -189,7 +190,8 @@ def test_html_has_bgm_panel_and_sticky_find_bar():
     assert "position: sticky" in html and "--find-bar-h" in html and "ResizeObserver" in html
 
 
-def test_save_keeps_rejecting_when_bgm_on_but_no_source(api, tmp_path):
+def test_save_keeps_rejecting_when_bgm_on_but_no_source(api, monkeypatch, tmp_path):
+    monkeypatch.setattr("doc2video.settings_store.default_bgm_path", lambda: None)  # 標準の BGM も無い場合
     """動画のファイルだけで「入れる」にして保存→設定に戻す→再保存、をすり抜けさせない。"""
     client, _ = api
     pid = _create(client).json()["id"]

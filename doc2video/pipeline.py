@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from doc2video import cancel
+from doc2video import settings_store as settings_store_module
 from doc2video.ai.client import describe_error
 from doc2video.ai.script import (
     CHARS_PER_MINUTE,
@@ -214,7 +215,7 @@ def render_cover_scene(
 
 
 def bgm_path_for(store: ProjectStore, project: Project, settings: Settings) -> Path | None:
-    """この動画で使う BGM。動画ごとの BGM があればそれ、なければ設定の BGM。入れない設定なら None。"""
+    """この動画で使う BGM。動画ごとの BGM → 設定の BGM → 標準の BGM の順。入れない設定なら None。"""
     if not project.input.bgm:
         return None
     if project.input.bgm_file:
@@ -222,7 +223,7 @@ def bgm_path_for(store: ProjectStore, project: Project, settings: Settings) -> P
         if path.is_file():
             return path
     sstore = settings_store_for(settings)
-    path = sstore.asset_path(sstore.load().bgm_file)
+    path = settings_store_module.effective_bgm_path(sstore, sstore.load())
     if path is None:
         raise AIError(
             "BGM のファイルが見つかりません。設定画面で BGM を登録するか、「BGM を入れる」を外してください。"

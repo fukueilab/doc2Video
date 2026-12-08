@@ -6,6 +6,14 @@ and versions follow [Semantic Versioning 2.0.0](https://semver.org/) with pre-re
 
 ## [Unreleased]
 
+## [1.0.0-beta.3] - 2026-12-08
+
+### Added
+- A default BGM (`Fukuei_BGM01`, CC0 1.0) is bundled with the app and the installer. "Add BGM" now works without registering a file;
+  the order is: this video's own BGM → the BGM registered in Settings → the default BGM. The switch still defaults to off.
+  標準の BGM（福栄ラボ `Fukuei_BGM01`・CC0）をアプリとインストーラーに同梱した。BGM を登録しなくても「BGM を入れる」が使える
+  （この動画だけの BGM → 設定に登録した BGM → 標準の BGM の順。スイッチの初期値はオフのまま）。
+
 ## [1.0.0-beta.2] - 2026-12-07
 
 ### Changed

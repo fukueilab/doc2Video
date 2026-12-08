@@ -24,6 +24,11 @@ def _resolve(env: Mapping[str, str] | None, frozen: bool | None) -> tuple[Mappin
     return (os.environ if env is None else env), (is_frozen() if frozen is None else frozen)
 
 
+def bundled_assets_dir() -> Path:
+    """同梱した画像・標準 BGM の置き場所（インストール版は PyInstaller の展開先、開発時はリポジトリの assets/）。"""
+    return Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[1])) / "assets"
+
+
 def app_data_dir(env: Mapping[str, str] | None = None, frozen: bool | None = None) -> Path:
     env, frozen = _resolve(env, frozen)
     if not frozen:

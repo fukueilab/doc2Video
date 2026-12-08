@@ -457,7 +457,8 @@ class TestCoverAndBgmProjects:
         assert p["scenes"][0]["source"] == "cover"
         assert p["scenes"][0]["card"]["title"] == p["title"]
 
-    def test_bgm_without_any_file_400(self, api):
+    def test_bgm_without_any_file_400(self, api, monkeypatch):
+        monkeypatch.setattr("doc2video.settings_store.default_bgm_path", lambda: None)  # 標準の BGM も無い場合
         client, _ = api
         r = _create(client, bgm="true")
         assert r.status_code == 400

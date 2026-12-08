@@ -15,6 +15,7 @@ datas = [
     (str(ROOT / "assets" / "doc2video.png"), "assets"),
     (str(ROOT / "assets" / "doc2video.ico"), "assets"),
     (str(ROOT / "assets" / "fukuei-logo-128.png"), "assets"),
+    (str(ROOT / "assets" / "bgm" / "Fukuei_BGM01.mp3"), "assets/bgm"),  # 標準の BGM（CC0）
 ]
 # Splash の Tcl/Tk は PyInstaller が別に入れるので、tkinter（モジュール）は下の excludes のまま外しておく
 binaries = []

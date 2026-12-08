@@ -5,6 +5,12 @@ This file lists the third-party software that the Windows installer bundles or t
 The full license texts of the bundled software are installed with the app as `THIRD_PARTY_LICENSES.txt`, and a
 machine-readable list (CycloneDX SBOM, `doc2Video-sbom.cdx.json`) is attached to each release.
 
+## Bundled default BGM (CC0 1.0)
+
+`assets/bgm/Fukuei_BGM01.mp3` is a track made by Fukuei Lab and released under
+[CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/). It is not third-party software; it is listed here so
+the rights of every bundled file are in one place.
+
 ## Important: PyMuPDF (AGPL-3.0)
 
 doc2Video reads PDF files with **PyMuPDF**, which is dual-licensed under the **GNU AGPL-3.0** and a commercial license from

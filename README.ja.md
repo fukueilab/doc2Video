@@ -8,7 +8,7 @@
 # doc2Video
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-![Version](https://img.shields.io/badge/version-1.0.0--beta.2-orange)
+![Version](https://img.shields.io/badge/version-1.0.0--beta.3-orange)
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-blue)
 
 [English](README.md) | 日本語
@@ -19,7 +19,7 @@
 Windows アプリです（専用ウィンドウで動く Web アプリ）。AI の接続先は、台本作成と音声合成それぞれに Google Cloud（Vertex AI・既定）/ Google AI Studio /
 この PC の中（台本作成 = GGUF 形式 AI モデル、音声合成 = [VOICEVOX Nemo Engine](https://github.com/VOICEVOX/voicevox_nemo_engine)）から選べます。
 
-> **プレリリース**: 現在の版は `1.0.0-beta.2` で、正式版の前の試験版です。機能はそろっていますが、粗い部分があるかもしれません。
+> **プレリリース**: 現在の版は `1.0.0-beta.3` で、正式版の前の試験版です。機能はそろっていますが、粗い部分があるかもしれません。
 >
 > **日本語の Windows でのみ動作確認しています**: 英語など日本語以外の OS・表示言語・入力文書では未検証で、文字化けや字幕の崩れ、動作しない箇所があるかもしれません。
 >
@@ -27,6 +27,8 @@ Windows アプリです（専用ウィンドウで動く Web アプリ）。AI �
 >
 > **ロゴと表記について**: 「福栄ラボ(Fukuei Lab)」のロゴ（`assets/` の `fukuei-logo-*.png`・`installer-*.bmp`・`splash.png`）と表記は、
 > このコードの MIT ライセンスの対象外です。無断で使うことはできません。
+>
+> **標準の BGM について**: 同梱の `assets/bgm/Fukuei_BGM01.mp3` は、福栄ラボ(Fukuei Lab)が [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/deed.ja)（パブリックドメイン相当）で公開しています。
 
 ## 紹介ビデオ
 サムネイルをクリックすると、YouTube で見られます。
@@ -97,7 +99,7 @@ Windows アプリです（専用ウィンドウで動く Web アプリ）。AI �
   （確認画面で表示と読み上げを別々に直せます。作り直しでは残し、削除したら戻しません）。
 - **原稿の書き出し**: 確認画面の「原稿を書き出す（txt）／（md）」で、タイトル・シーンごとの見出し・アナウンス原稿を
   動画と同じ名前の規則のファイルに保存します（書き出す前に原稿を保存します。txt は Markdown の記号なし）。
-- **BGM**: 「BGM を入れる」をオンにすると、設定の BGM（またはその動画だけ選んだ BGM）をナレーションより小さく流します。
+- **BGM**: 「BGM を入れる」をオンにすると、その動画だけ選んだ BGM、なければ設定に登録した BGM、それも無ければ同梱の標準の BGM（福栄ラボ `Fukuei_BGM01`）を、ナレーションより小さく流します。
   曲の音量は自動でそろえ、動画より短ければ繰り返し、動画の最後でフェードアウトします（長さは設定の BGM タブで 0〜10 秒。既定 1 秒、0 はフェードなし）。
 - **字幕**: 1行目を右端まで使って左から並べ、あふれたら次の行へ送ります（英単語の途中や行頭の句読点では切りません）。
   2行までを1つの背景でまとめて表示します。
@@ -154,7 +156,7 @@ Windows アプリです（専用ウィンドウで動く Web アプリ）。AI �
   残り、「原稿作成をやり直す」でやり直せます（作り直しの原稿作成を止めたときは前の原稿に戻ります）。
 
 ## インストール版（他の PC で使う）
-[doc2Video-Setup-1.0.0-beta.2.exe](https://github.com/fukueilab/doc2Video/releases/download/v1.0.0-beta.2/doc2Video-Setup-1.0.0-beta.2.exe)（クリックでダウンロード）と [SHA256SUMS.txt](https://github.com/fukueilab/doc2Video/releases/download/v1.0.0-beta.2/SHA256SUMS.txt) を [Releases ページ](https://github.com/fukueilab/doc2Video/releases)からダウンロードし、インストーラーを実行します。管理者権限は不要で、ユーザーごとに
+[doc2Video-Setup-1.0.0-beta.3.exe](https://github.com/fukueilab/doc2Video/releases/download/v1.0.0-beta.3/doc2Video-Setup-1.0.0-beta.3.exe)（クリックでダウンロード）と [SHA256SUMS.txt](https://github.com/fukueilab/doc2Video/releases/download/v1.0.0-beta.3/SHA256SUMS.txt) を [Releases ページ](https://github.com/fukueilab/doc2Video/releases)からダウンロードし、インストーラーを実行します。管理者権限は不要で、ユーザーごとに
 `%LOCALAPPDATA%\Programs\doc2Video` へ入ります（Python は不要）。スタートメニューに登録され、デスクトップのアイコンは任意です。
 
 - 起動すると **専用のウィンドウ**（Microsoft Edge WebView2 を使った doc2Video のウィンドウ。ブラウザは開きません）に画面が出て、
@@ -314,7 +316,7 @@ AI 関係の環境変数は、設定ファイルにまだ値がないときの�
   `.venv/Scripts/python -m doc2video.desktop`（データは開発時と同じ `data/`。ログは `data/logs/<起動日時>.log`）
 
 ## ライセンス
-コードは [MIT License](LICENSE) です。ただし、福栄ラボのロゴと表記は対象外です。同梱する第三者のソフトウェアは
+コードは [MIT License](LICENSE) です。ただし、福栄ラボのロゴと表記は対象外です。標準の BGM（`assets/bgm/Fukuei_BGM01.mp3`）は福栄ラボが CC0 1.0 で公開しています。同梱する第三者のソフトウェアは
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) を参照してください（**PDF の読み込みに使う PyMuPDF は AGPL-3.0 です**）。
 このアプリの開発には AI（Claude）を使っています。
 

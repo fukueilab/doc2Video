@@ -414,7 +414,8 @@
 
     <div class="settings-pane hidden" data-pane="bgm">
     <h3>BGM</h3>
-    <p>既定の BGM: <strong id="bgm-current">未登録</strong></p>
+    <p>既定の BGM: <strong id="bgm-current">標準の BGM</strong></p>
+    <p class="hint" id="bgm-default-hint">登録がないときは、同梱の標準の BGM（福栄ラボ Fukuei_BGM01・CC0）を使います。自分の BGM を登録すると、そちらを使います。</p>
     <audio controls id="bgm-audio" class="hidden"></audio>
     <div class="row">
       <div><label for="set-bgm-file">BGM ファイルを登録（MP3 / WAV / M4A / AAC / OGG、30MB まで）</label><input type="file" id="set-bgm-file" accept=".mp3,.wav,.m4a,.aac,.ogg,audio/*"></div>
@@ -797,6 +798,7 @@ function fillScriptVoice(p) {
   // 設定の BGM が登録されているかは設定から取り直して、表示を合わせる
   api("/api/settings").then(st => {
     settingsHasBgm = !!st.bgm_file;
+    settingsHasDefaultBgm = !!st.bgm_default;
     settingsBgmVolume = st.bgm_volume;
     if (current === p) renderScriptBgm(p, $("script-bgm-check").checked);
   }).catch(() => {});
@@ -804,6 +806,7 @@ function fillScriptVoice(p) {
 
 // ---- 原稿確認の BGM（入れる／入れない・この動画だけのファイル・試聴）----
 let settingsHasBgm = false;
+let settingsHasDefaultBgm = false;
 let settingsBgmVolume = null;
 let pickedBgmName = "";  // 今の画面で選んだファイルの名前（保存したファイルは bgm.拡張子 になるため）
 function releaseBgmPlayer() {  // 試聴中のファイルを手放す（Windows は開いたままだと差し替え・削除できない）
@@ -819,6 +822,9 @@ function renderScriptBgm(p, checked) {
     src = `/api/projects/${p.id}/bgm?t=${Date.now()}`;
   } else if (settingsHasBgm) {
     $("script-bgm-state").textContent = settingsBgmVolume == null ? "設定の BGM を使います" : `BGM 音量を設定の BGM で指定した ${settingsBgmVolume}% で使います`;
+    src = `/api/settings/bgm?t=${Date.now()}`;
+  } else if (settingsHasDefaultBgm) {
+    $("script-bgm-state").textContent = settingsBgmVolume == null ? "標準の BGM（福栄ラボ Fukuei_BGM01）を使います" : `標準の BGM（福栄ラボ Fukuei_BGM01）を音量 ${settingsBgmVolume}% で使います`;
     src = `/api/settings/bgm?t=${Date.now()}`;
   } else {
     $("script-bgm-state").textContent = "BGM が未登録です（設定画面で登録するか、この動画用のファイルを選んでください）";
@@ -2162,8 +2168,9 @@ function fillSettings(st) {
   $("set-bgm-fade").value = st.bgm_fade_sec;
   $("set-bgm-volume-label").textContent = `${st.bgm_volume}%`;
   $("set-cover-color").value = st.cover_bg_color.toLowerCase();
-  $("bgm-current").textContent = st.bgm_file ? "登録済み" : "未登録";
-  setBgmPlayer(st.bgm_file);
+  $("bgm-current").textContent = st.bgm_file ? "登録済み" : (st.bgm_default ? "標準の BGM（福栄ラボ Fukuei_BGM01）" : "未登録");
+  $("bgm-default-hint").textContent = st.bgm_file ? "「BGM を削除」で標準の BGM（福栄ラボ Fukuei_BGM01・CC0）に戻ります。" : "登録がないときは、同梱の標準の BGM（福栄ラボ Fukuei_BGM01・CC0）を使います。自分の BGM を登録すると、そちらを使います。";
+  setBgmPlayer(st.bgm_file || (st.bgm_default ? "default" : ""));
   $("bgm-remove-btn").disabled = !st.bgm_file;
   $("cover-image-remove-btn").disabled = !st.cover_bg_image;
   $("set-scene-lead").value = st.scene_lead_sec;
@@ -2520,8 +2527,9 @@ async function saveSettings() {
 // 素材（BGM・表紙の背景画像）の登録・削除の後は、素材の表示だけを更新する（他の入力中の値は残す）
 function applyAssets(st) {
   if (savedSettings) { savedSettings.bgm_file = st.bgm_file; savedSettings.cover_bg_image = st.cover_bg_image; }
-  $("bgm-current").textContent = st.bgm_file ? "登録済み" : "未登録";
-  setBgmPlayer(st.bgm_file);
+  $("bgm-current").textContent = st.bgm_file ? "登録済み" : (st.bgm_default ? "標準の BGM（福栄ラボ Fukuei_BGM01）" : "未登録");
+  $("bgm-default-hint").textContent = st.bgm_file ? "「BGM を削除」で標準の BGM（福栄ラボ Fukuei_BGM01・CC0）に戻ります。" : "登録がないときは、同梱の標準の BGM（福栄ラボ Fukuei_BGM01・CC0）を使います。自分の BGM を登録すると、そちらを使います。";
+  setBgmPlayer(st.bgm_file || (st.bgm_default ? "default" : ""));
   $("bgm-remove-btn").disabled = !st.bgm_file;
   $("cover-image-remove-btn").disabled = !st.cover_bg_image;
   refreshCoverPreview();
@@ -2673,7 +2681,7 @@ $("bgm-check").addEventListener("change", () => { $("bgm-file-area").classList.t
 async function loadBgmNote() {
   try {
     const st = await api("/api/settings");
-    $("bgm-default-note").textContent = st.bgm_file ? `BGM 音量を設定の BGM で指定した ${st.bgm_volume}% で使います` : "設定画面で BGM が登録されていません（この動画用のファイルを選べます）";
+    $("bgm-default-note").textContent = (st.bgm_file || st.bgm_default) ? `BGM 音量を設定の BGM で指定した ${st.bgm_volume}% で使います${st.bgm_file ? "" : "（登録がないので標準の BGM）"}` : "設定画面で BGM が登録されていません（この動画用のファイルを選べます）";
   } catch (_) {}
 }
 // URL のハッシュを手で書き換えたとき・戻る/進むのとき。画面の中の移動は history.replaceState で

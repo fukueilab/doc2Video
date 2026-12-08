@@ -120,6 +120,9 @@ def test_workflows_use_utf8_and_least_privilege():
     assert 'PYTHONUTF8: "1"' in _text(".github/workflows/release.yml")
 
 
+BUNDLED_MEDIA = {"assets/bgm/Fukuei_BGM01.mp3"}  # 同梱を許す音声（CC0 の標準 BGM）
+
+
 @pytest.mark.skipif(shutil.which("git") is None or not (ROOT / ".git").exists(), reason="git のリポジトリではない")
 def test_no_forbidden_files_tracked():
     out = subprocess.run(
@@ -130,9 +133,9 @@ def test_no_forbidden_files_tracked():
         r"\.(gguf|bin|pt|wav|mp3|mp4|m4a|mov|mkv|exe|log)$|^(dist|build|data)/|(^|/)settings\.json$|(^|/)\.env$",
         re.I,
     )
-    assert [f for f in files if bad.search(f)] == []
-    # 大きいファイルを入れない（画像の素材など必要なものは 1MB 以内）
+    assert [f for f in files if bad.search(f) and f not in BUNDLED_MEDIA] == []
+    # 大きいファイルを入れない（画像の素材など必要なものは 1MB 以内。同梱の標準 BGM だけ例外）
     for f in files:
         p = ROOT / f
-        if p.is_file():
+        if p.is_file() and f not in BUNDLED_MEDIA:
             assert p.stat().st_size < 1_000_000, f
