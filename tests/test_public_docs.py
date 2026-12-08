@@ -57,6 +57,13 @@ def test_download_links_match_app_version():
         assert "releases/latest/download" not in text, rel
 
 
+def test_intro_video_links_in_readmes():
+    for rel in ("README.md", "README.ja.md"):
+        text = _text(rel)
+        assert "](https://youtu.be/-PLcsOlsMJo)" in text, rel
+        assert "](https://youtu.be/BGUiKWZJm6M)" in text, rel
+
+
 def test_public_documents_exist():
     for rel in PUBLIC_DOCS:
         assert (ROOT / rel).is_file(), rel

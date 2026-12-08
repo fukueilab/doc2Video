@@ -11,6 +11,8 @@ and versions follow [Semantic Versioning 2.0.0](https://semver.org/) with pre-re
 ### Changed
 - README: noted that the VOICEVOX Nemo Engine reads Japanese only, and that the app is tested only on Japanese Windows; added direct download links for the installer and `SHA256SUMS.txt`.
   README に、VOICEVOX Nemo Engine は日本語専用であること、日本語の Windows でのみ動作確認していることを追記し、インストーラーと `SHA256SUMS.txt` の直リンクを載せた。
+- README: added links to the intro videos on YouTube (Japanese and English).
+  README に、YouTube の紹介ビデオ（日本語版・英語版）へのリンクを追加した。
 - Tests check that the README download links match the app version.
   README のダウンロードリンクの版がアプリの版と一致するかを検査するテストを追加した。
 

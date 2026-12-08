@@ -28,6 +28,10 @@ Windows アプリです（専用ウィンドウで動く Web アプリ）。AI �
 > **ロゴと表記について**: 「福栄ラボ(Fukuei Lab)」のロゴ（`assets/` の `fukuei-logo-*.png`・`installer-*.bmp`・`splash.png`）と表記は、
 > このコードの MIT ライセンスの対象外です。無断で使うことはできません。
 
+## 紹介ビデオ
+- [日本語版（YouTube）](https://youtu.be/-PLcsOlsMJo)
+- [English version (YouTube)](https://youtu.be/BGUiKWZJm6M)
+
 ## できること
 - **資料の欄は1つ**: 文章を貼るか、ファイル（PDF・TXT・MD）を入力画面に落とすか「ファイルを開く…」で開きます。種類は自動で判別します。
 - **読み方**（文章のとき）:

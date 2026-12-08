@@ -24,6 +24,10 @@ The user interface is in **Japanese**; this README is a summary, and the detaile
 > **Tested only on Japanese Windows.** doc2Video has been checked only on a Japanese-language Windows PC. Other OS or display
 > languages and non-Japanese documents are untested: expect garbled text, broken subtitles or parts that do not work.
 
+## Intro video
+- [Japanese version (YouTube)](https://youtu.be/-PLcsOlsMJo)
+- [English version (YouTube)](https://youtu.be/BGUiKWZJm6M)
+
 ## Features
 
 - **One input box**: paste text, or drop / open a PDF, TXT or Markdown file. Three reading modes: the AI writes the explanation,
