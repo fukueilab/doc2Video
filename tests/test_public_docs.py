@@ -60,7 +60,7 @@ def test_download_links_match_app_version():
 def test_intro_video_links_in_readmes():
     for rel in ("README.md", "README.ja.md"):
         text = _text(rel)
-        assert "](https://youtu.be/-PLcsOlsMJo)" in text, rel
+        assert "](https://youtu.be/NyIodEm1H1E)" in text, rel
         assert "](https://youtu.be/BGUiKWZJm6M)" in text, rel
 
 
